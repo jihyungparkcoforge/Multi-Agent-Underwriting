@@ -1,0 +1,107 @@
+.............................................................FFF         [100%]
+=================================== FAILURES ===================================
+__ test_pdf_intake_rejects_unsupported_documents_before_model[too-many-pages] __
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+kind = 'too-many-pages'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["encrypted", "too-many-pages", "too-many-bytes"])
+    async def test_pdf_intake_rejects_unsupported_documents_before_model(document, payload, kind):
+        from io import BytesIO
+    
+        from pypdf import PdfWriter
+    
+        # Generate genuine PDFs to exercise parsing; only the external model is fake.
+        writer = PdfWriter()
+        for _ in range(11 if kind == "too-many-pages" else 1):
+            writer.add_blank_page(width=612, height=792)
+        if kind == "encrypted":
+            writer.encrypt("test-password")
+        stream = BytesIO()
+        writer.write(stream)
+        content = stream.getvalue()
+        if kind == "too-many-bytes":
+            content = document.content + b" " * (10 * 1024 * 1024)
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+>       with pytest.raises(PdfInputError):
+E       Failed: DID NOT RAISE <class 'underwriting.pdf_intake.PdfInputError'>
+
+tests/test_pdf_intake.py:270: Failed
+__ test_pdf_intake_rejects_unsupported_documents_before_model[too-many-bytes] __
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+kind = 'too-many-bytes'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["encrypted", "too-many-pages", "too-many-bytes"])
+    async def test_pdf_intake_rejects_unsupported_documents_before_model(document, payload, kind):
+        from io import BytesIO
+    
+        from pypdf import PdfWriter
+    
+        # Generate genuine PDFs to exercise parsing; only the external model is fake.
+        writer = PdfWriter()
+        for _ in range(11 if kind == "too-many-pages" else 1):
+            writer.add_blank_page(width=612, height=792)
+        if kind == "encrypted":
+            writer.encrypt("test-password")
+        stream = BytesIO()
+        writer.write(stream)
+        content = stream.getvalue()
+        if kind == "too-many-bytes":
+            content = document.content + b" " * (10 * 1024 * 1024)
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+>       with pytest.raises(PdfInputError):
+E       Failed: DID NOT RAISE <class 'underwriting.pdf_intake.PdfInputError'>
+
+tests/test_pdf_intake.py:270: Failed
+___________ test_pdf_intake_applies_page_limit_across_all_documents ____________
+
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_applies_page_limit_across_all_documents(payload):
+        from io import BytesIO
+    
+        from pypdf import PdfWriter
+    
+        writer = PdfWriter()
+        for _ in range(6):
+            writer.add_blank_page(width=612, height=792)
+        stream = BytesIO()
+        writer.write(stream)
+        model = ScriptedPdfModel(json.dumps(payload))
+        documents = [PdfDocument(name, stream.getvalue()) for name in ("one", "two")]
+    
+        with pytest.raises(PdfInputError, match="page"):
+>           await pdf_intake_agent(documents, model=model)
+
+tests/test_pdf_intake.py:291: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/underwriting/pdf_intake.py:73: in pdf_intake_agent
+    _validate_references(extraction, page_counts, fields)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+extraction = Extraction(fields=ExtractedFields(company_name='Example Office Services', company_description='Remote administrative s...nistrative services.', issues=[], reason='The application states its operations and completed-year financial figures.')
+page_counts = {'one': 6, 'two': 6}
+fields = {'annual_revenue': '750000.00', 'building_construction': 'Non-combustible', 'company_description': 'Remote administrative services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}
+
+    def _validate_references(
+        extraction: Extraction, page_counts: Mapping[str, int], fields: Mapping[str, object]
+    ) -> None:
+        for item in extraction.evidence:
+            if item.document_id not in page_counts or item.page > page_counts[item.document_id]:
+>               raise IntakeValidationError("evidence references an unsubmitted document or page")
+E               underwriting.intake.IntakeValidationError: evidence references an unsubmitted document or page
+
+src/underwriting/pdf_intake.py:108: IntakeValidationError
+=========================== short test summary info ============================
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_unsupported_documents_before_model[too-many-pages]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_unsupported_documents_before_model[too-many-bytes]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_applies_page_limit_across_all_documents
+3 failed, 61 passed in 0.63s

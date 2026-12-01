@@ -245,3 +245,49 @@ async def test_pdf_intake_rejects_duplicate_document_ids(document, payload):
         await pdf_intake_agent([document, document], model=model)
 
     assert model.calls == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["encrypted", "too-many-pages", "too-many-bytes"])
+async def test_pdf_intake_rejects_unsupported_documents_before_model(document, payload, kind):
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+
+    # Generate genuine PDFs to exercise parsing; only the external model is fake.
+    writer = PdfWriter()
+    for _ in range(11 if kind == "too-many-pages" else 1):
+        writer.add_blank_page(width=612, height=792)
+    if kind == "encrypted":
+        writer.encrypt("test-password")
+    stream = BytesIO()
+    writer.write(stream)
+    content = stream.getvalue()
+    if kind == "too-many-bytes":
+        content = document.content + b" " * (10 * 1024 * 1024)
+    model = ScriptedPdfModel(json.dumps(payload))
+
+    with pytest.raises(PdfInputError):
+        await pdf_intake_agent([PdfDocument("application", content)], model=model)
+
+    assert model.calls == []
+
+
+@pytest.mark.asyncio
+async def test_pdf_intake_applies_page_limit_across_all_documents(payload):
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for _ in range(6):
+        writer.add_blank_page(width=612, height=792)
+    stream = BytesIO()
+    writer.write(stream)
+    model = ScriptedPdfModel(json.dumps(payload))
+    documents = [PdfDocument(name, stream.getvalue()) for name in ("one", "two")]
+
+    with pytest.raises(PdfInputError, match="page"):
+        await pdf_intake_agent(documents, model=model)
+
+    assert model.calls == []

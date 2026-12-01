@@ -22,3 +22,10 @@ Encrypted PDFs, exact byte/page limits, scanned PDFs, summary/reason boundaries,
 and dedicated missing/conflicting PDF variants require further test-first
 increments. Source grounding cannot be proven by scripted model responses.
 Do not connect enrichment until standalone PDF intake and live evidence exist.
+
+## First green increment
+
+The original 93 tests now pass, including all 60 PDF contracts. Implementation
+uses pypdf for document validity/page counts and a shared Pydantic extraction
+schema, with evidence and issue checks. No live model call is represented by
+this result. Limits and provider tests follow as separate increments.

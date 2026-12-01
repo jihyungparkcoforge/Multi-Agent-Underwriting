@@ -2,7 +2,7 @@
 
 A commercial insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The project uses its own synthetic business applications, local enrichment records, and fictional underwriting rules. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling. Premium pricing and binding coverage are outside scope.
 
-The repository is at the commercial intake TDD red stage: standalone contract tests and a minimal unimplemented intake interface are present. No agent behavior or pipeline has been implemented. See [the project plan](plan.md) for the stage contracts, TDD sequence, and evidence requirements, and [the commercial intake evidence](docs/evidence/intake-commercial/README.md) for the current failing run. The earlier personal-auto tests and their original log remain documented as superseded development history.
+The standalone commercial intake parser and validator now pass all 33 contract tests. The model boundary uses scripted responses in unit tests; a live provider adapter and pipeline orchestration have not been implemented. See [the project plan](plan.md) for the stage contracts, TDD sequence, and evidence requirements, and [the commercial intake evidence](docs/evidence/intake-commercial/README.md) for the preserved red run and subsequent green run. The earlier personal-auto tests and their original log remain documented as superseded development history.
 
 ## Assignment and later benchmarking
 

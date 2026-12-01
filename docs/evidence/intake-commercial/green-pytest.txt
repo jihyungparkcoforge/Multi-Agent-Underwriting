@@ -1,0 +1,45 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.10, pytest-8.4.2, pluggy-1.7.0 -- /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 33 items
+
+tests/test_intake.py::test_intake_returns_the_business_summary[business-description] PASSED [  3%]
+tests/test_intake.py::test_intake_returns_the_business_summary[maximum-length-summary] PASSED [  6%]
+tests/test_intake.py::test_intake_passes_the_original_application_to_the_model PASSED [  9%]
+tests/test_intake.py::test_intake_preserves_the_original_application PASSED [ 12%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[no-issues] PASSED [ 15%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[missing-description] PASSED [ 18%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[ambiguous-activity] PASSED [ 21%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[conflicting-details] PASSED [ 24%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[missing-coverage] PASSED [ 27%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[four-distinct-codes] PASSED [ 30%]
+tests/test_intake.py::test_intake_preserves_the_model_explanation[short-explanation] PASSED [ 33%]
+tests/test_intake.py::test_intake_preserves_the_model_explanation[maximum-length-explanation] PASSED [ 36%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[business_summary] PASSED [ 39%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[issues] PASSED [ 42%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[reason] PASSED [ 45%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[empty-summary] PASSED [ 48%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[blank-summary] PASSED [ 51%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-summary] PASSED [ 54%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-summary] PASSED [ 57%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[summary-exceeds-limit] PASSED [ 60%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[issues-must-be-a-list] PASSED [ 63%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-issues] PASSED [ 66%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-issue] PASSED [ 69%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[unsupported-issue] PASSED [ 72%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[duplicate-issue] PASSED [ 75%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-explanation] PASSED [ 78%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-explanation] PASSED [ 81%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[explanation-exceeds-limit] PASSED [ 84%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[malformed-json] PASSED [ 87%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[array-response] PASSED [ 90%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[null-response] PASSED [ 93%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[string-response] PASSED [ 96%]
+tests/test_intake.py::test_intake_rejects_model_generated_state_fields PASSED [100%]
+
+============================== 33 passed in 0.03s ==============================

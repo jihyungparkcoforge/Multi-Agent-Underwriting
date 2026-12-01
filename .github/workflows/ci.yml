@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.6.14"
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install locked development dependencies
+        run: uv sync --locked
+
+      - name: Check whitespace
+        run: git show --format= --check HEAD
+
+      - name: Detect implementation stage
+        id: stage
+        shell: bash
+        run: |
+          if [[ -n "$(git ls-files '*.py')" ]]; then
+            echo "has_python=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_python=false" >> "$GITHUB_OUTPUT"
+            echo "Design/setup stage: no Python source or tests are committed. Lint, type checks, and pytest were not run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Lint
+        if: steps.stage.outputs.has_python == 'true'
+        run: uv run --locked ruff check .
+
+      - name: Check formatting
+        if: steps.stage.outputs.has_python == 'true'
+        run: uv run --locked ruff format --check .
+
+      - name: Type check
+        if: steps.stage.outputs.has_python == 'true'
+        run: uv run --locked pyright
+
+      - name: Run unit tests
+        if: steps.stage.outputs.has_python == 'true'
+        run: uv run --locked pytest -v

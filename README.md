@@ -1,0 +1,50 @@
+# Multi-Agent Underwriting
+
+A personal auto insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling.
+
+The current repository contains the design and development configuration only. No agents or pipeline have been implemented. See [the project plan](plan.md) for the fictional policy, stage contracts, TDD sequence, and evidence requirements.
+
+## Development environment
+
+Use Python 3.11 and uv. CI uses uv 0.6.14, matching the initial lockfile-generation environment.
+
+```bash
+uv sync --locked
+```
+
+Commit `pyproject.toml`, `uv.lock`, and `.python-version` together when changing the environment. The local `.venv` directory is ignored. Add dependencies through `uv add` or `uv add --dev`; add provider/runtime dependencies when the corresponding stage needs them.
+
+Live model configuration is not required for setup or deterministic unit tests. `.env.example` documents the planned deployment setting; store actual values and provider credentials in an ignored local `.env` file when implementing the integration.
+
+## Test-driven development
+
+For each stage, write a focused test, observe its expected failure, implement the behavior, and refactor after the test passes. Preserve separate test and implementation commits. Confirm standalone agent behavior before connecting stages, and capture the two-agent handoff and trace before adding the remaining agents.
+
+Once Python source and tests have been introduced, run:
+
+```bash
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked pyright
+uv run --locked pytest -v
+```
+
+Optional coverage reporting after implementation:
+
+```bash
+uv run --locked pytest --cov=src --cov-report=term-missing
+```
+
+Unit tests use controlled external responses; live model checks are separate evidence and do not run in the default CI job.
+
+## Initial CI behavior
+
+During the design/setup stage, CI installs locked dependencies and checks the commit for whitespace problems. It explicitly reports that code checks and pytest were skipped because there are no committed Python files. This is environment validation, not evidence of passing agent tests.
+
+As soon as any Python file is committed, CI runs lint, formatting, type checks, and pytest. An empty test suite is then a failure; pytest's no-tests exit code is not suppressed. Merge completed stages only after required checks pass.
+
+## Repository hygiene
+
+Keep local credentials, virtual environments, caches, coverage reports, and raw run artifacts out of Git. Use `artifacts/`, `logs/`, or `traces/` for local generated output. Review evidence for credentials before publishing selected logs or screenshots under `docs/evidence/`.
+
+Mock JSON datasets, shared Markdown/PDF documents, and curated evidence remain trackable. The ignore rules deliberately avoid blanket exclusions for JSON, JSONL, or PDF files. Ignoring a file does not remove it from Git if it has already been tracked.

@@ -1,7 +1,7 @@
 [project]
 name = "multi-agent-underwriting"
 version = "0.1.0"
-description = "A staged, test-driven auto insurance underwriting pipeline"
+description = "A staged, test-driven commercial insurance underwriting pipeline"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = []

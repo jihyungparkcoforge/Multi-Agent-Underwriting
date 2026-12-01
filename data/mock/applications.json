@@ -1,0 +1,41 @@
+[
+  {
+    "company_id": "A",
+    "company_name": "Example Office Services",
+    "company_description": "Remote administrative services only; no manufacturing or construction.",
+    "annual_revenue": 750000,
+    "number_of_employees": 6,
+    "total_payroll": 300000,
+    "number_of_vehicles": 0,
+    "building_construction": "Non-combustible",
+    "state": "New York",
+    "lob": "general liability",
+    "task": "appetite_check"
+  },
+  {
+    "company_id": "B",
+    "company_name": "Example Repair Shop",
+    "company_description": "Repairs household appliances in its workshop; no manufacturing or construction.",
+    "annual_revenue": 5000000,
+    "number_of_employees": 20,
+    "total_payroll": 1200000,
+    "number_of_vehicles": 2,
+    "building_construction": "Non-combustible",
+    "state": "New York",
+    "lob": "general liability",
+    "task": "appetite_check"
+  },
+  {
+    "company_id": "C",
+    "company_name": "Example Roofing",
+    "company_description": "Installs and replaces roofs for commercial customers.",
+    "annual_revenue": 750000,
+    "number_of_employees": 6,
+    "total_payroll": 300000,
+    "number_of_vehicles": 2,
+    "building_construction": "Non-combustible",
+    "state": "New York",
+    "lob": "general liability",
+    "task": "appetite_check"
+  }
+]

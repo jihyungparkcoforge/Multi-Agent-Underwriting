@@ -1,0 +1,53 @@
+{
+  "policy_version": "commercial-gl-v1",
+  "application_date": "2026-12-01",
+  "cases": [
+    {
+      "company_id": "A",
+      "factor_points": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0,
+      "decision": "approve"
+    },
+    {
+      "company_id": "B",
+      "factor_points": [
+        5,
+        10,
+        12,
+        5,
+        5,
+        5
+      ],
+      "score": 42,
+      "decision": "escalate"
+    },
+    {
+      "company_id": "C",
+      "factor_points": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0,
+      "decision": "deny",
+      "exclusion": "roofing"
+    }
+  ],
+  "failure_case": {
+    "case_id": "F",
+    "reuse_company_id": "A",
+    "inject": "persistent risk-call timeout",
+    "score": null,
+    "decision": "escalate"
+  }
+}

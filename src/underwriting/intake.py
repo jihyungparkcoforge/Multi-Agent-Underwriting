@@ -4,18 +4,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-VehicleUse = Literal["personal", "commute", "commercial", "unknown"]
 IntakeIssue = Literal[
-    "missing_vehicle_use",
-    "conflicting_vehicle_use",
-    "accident_history_mismatch",
-    "violation_history_mismatch",
+    "missing_business_description",
+    "ambiguous_business_activity",
+    "conflicting_application_details",
+    "missing_line_of_business",
 ]
 
 
 @dataclass(frozen=True)
 class IntakeResult:
-    vehicle_use: VehicleUse
+    business_summary: str
     issues: tuple[IntakeIssue, ...]
     reason: str
 

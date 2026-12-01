@@ -1,1 +1,1 @@
-"""Personal auto underwriting application."""
+"""Commercial insurance underwriting application."""

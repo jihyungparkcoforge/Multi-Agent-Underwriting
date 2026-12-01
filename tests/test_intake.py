@@ -25,33 +25,46 @@ class ScriptedIntakeModel:
 @pytest.fixture
 def application() -> dict[str, object]:
     return {
-        "applicant_id": "A001",
-        "vehicle_id": "V001",
-        "annual_mileage": 8000,
-        "statement": "I drive for personal errands only.",
+        "company_id": "C001",
+        "company_name": "Example Office Supplies",
+        "company_description": "We sell office supplies to local businesses.",
+        "annual_revenue": 750000,
+        "number_of_employees": 6,
+        "total_payroll": 300000,
+        "number_of_vehicles": 0,
+        "building_construction": "Non-combustible",
+        "state": "New York",
+        "lob": "general liability",
+        "task": "appetite_check",
     }
 
 
 @pytest.fixture
 def valid_response() -> dict[str, object]:
     return {
-        "vehicle_use": "personal",
+        "business_summary": "The company sells office supplies to local businesses.",
         "issues": [],
-        "reason": "The applicant describes personal errands.",
+        "reason": "The application describes its operations and requested coverage.",
     }
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("vehicle_use", ["personal", "commute", "commercial", "unknown"])
-async def test_intake_returns_validated_vehicle_use(
-    application: dict[str, object], valid_response: dict[str, object], vehicle_use: str
+@pytest.mark.parametrize(
+    "summary",
+    [
+        pytest.param("The company sells office supplies.", id="business-description"),
+        pytest.param("x" * 500, id="maximum-length-summary"),
+    ],
+)
+async def test_intake_returns_the_business_summary(
+    application: dict[str, object], valid_response: dict[str, object], summary: str
 ) -> None:
-    valid_response["vehicle_use"] = vehicle_use
+    valid_response["business_summary"] = summary
     model = ScriptedIntakeModel(json.dumps(valid_response))
 
     result = await intake_agent(application, model=model)
 
-    assert result.vehicle_use == vehicle_use
+    assert result.business_summary == summary
 
 
 @pytest.mark.asyncio
@@ -82,16 +95,16 @@ async def test_intake_preserves_the_original_application(
     "issues",
     [
         pytest.param([], id="no-issues"),
-        pytest.param(["missing_vehicle_use"], id="missing-use"),
-        pytest.param(["conflicting_vehicle_use"], id="conflicting-use"),
-        pytest.param(["accident_history_mismatch"], id="accident-mismatch"),
-        pytest.param(["violation_history_mismatch"], id="violation-mismatch"),
+        pytest.param(["missing_business_description"], id="missing-description"),
+        pytest.param(["ambiguous_business_activity"], id="ambiguous-activity"),
+        pytest.param(["conflicting_application_details"], id="conflicting-details"),
+        pytest.param(["missing_line_of_business"], id="missing-coverage"),
         pytest.param(
             [
-                "missing_vehicle_use",
-                "conflicting_vehicle_use",
-                "accident_history_mismatch",
-                "violation_history_mismatch",
+                "missing_business_description",
+                "ambiguous_business_activity",
+                "conflicting_application_details",
+                "missing_line_of_business",
             ],
             id="four-distinct-codes",
         ),
@@ -112,7 +125,7 @@ async def test_intake_preserves_allowed_issue_codes(
 @pytest.mark.parametrize(
     "reason",
     [
-        pytest.param("Personal use is stated.", id="short-explanation"),
+        pytest.param("Business operations are stated.", id="short-explanation"),
         pytest.param("x" * 300, id="maximum-length-explanation"),
     ],
 )
@@ -128,7 +141,7 @@ async def test_intake_preserves_the_model_explanation(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("missing_field", ["vehicle_use", "issues", "reason"])
+@pytest.mark.parametrize("missing_field", ["business_summary", "issues", "reason"])
 async def test_intake_rejects_missing_response_fields(
     application: dict[str, object], valid_response: dict[str, object], missing_field: str
 ) -> None:
@@ -143,15 +156,19 @@ async def test_intake_rejects_missing_response_fields(
 @pytest.mark.parametrize(
     ("field_name", "invalid_value"),
     [
-        pytest.param("vehicle_use", "delivery", id="unsupported-use-category"),
-        pytest.param("vehicle_use", None, id="null-use-category"),
-        pytest.param("vehicle_use", ["personal"], id="non-string-use-category"),
-        pytest.param("issues", "missing_vehicle_use", id="issues-must-be-a-list"),
+        pytest.param("business_summary", "", id="empty-summary"),
+        pytest.param("business_summary", "   ", id="blank-summary"),
+        pytest.param("business_summary", None, id="null-summary"),
+        pytest.param("business_summary", ["Retail business"], id="non-string-summary"),
+        pytest.param("business_summary", "x" * 501, id="summary-exceeds-limit"),
+        pytest.param("issues", "missing_business_description", id="issues-must-be-a-list"),
         pytest.param("issues", None, id="null-issues"),
         pytest.param("issues", [123], id="non-string-issue"),
         pytest.param("issues", ["invented_issue"], id="unsupported-issue"),
         pytest.param(
-            "issues", ["missing_vehicle_use", "missing_vehicle_use"], id="duplicate-issue"
+            "issues",
+            ["missing_business_description", "missing_business_description"],
+            id="duplicate-issue",
         ),
         pytest.param("reason", None, id="null-explanation"),
         pytest.param("reason", 123, id="non-string-explanation"),
@@ -178,7 +195,7 @@ async def test_intake_rejects_invalid_response_fields(
         pytest.param("not json", id="malformed-json"),
         pytest.param("[]", id="array-response"),
         pytest.param("null", id="null-response"),
-        pytest.param('"personal"', id="string-response"),
+        pytest.param('"Retail business"', id="string-response"),
     ],
 )
 async def test_intake_rejects_responses_that_are_not_json_objects(

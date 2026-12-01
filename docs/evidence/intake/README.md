@@ -1,5 +1,9 @@
 # Intake: Initial Red Stage
 
+Status: Superseded personal-auto scope. Commit `0e2aa0a` records the original
+33-test run. Its terminal log is preserved unchanged and is not evidence for the
+current commercial intake contract. See [the commercial intake record](../intake-commercial/README.md).
+
 This evidence was captured before implementing intake behavior or connecting any
 agents. The test commit contains only the intake interface, output types, an
 unimplemented function, standalone tests, and supporting documentation.
@@ -31,6 +35,6 @@ failure locations, summary, and exit code. The commit containing this evidence
 also contains the exact tested source and test files; identify it through
 `git log -- docs/evidence/intake/red-pytest.txt`.
 
-The next implementation commit should make these tests pass and preserve this
-red-stage record. This commit is intentionally not a passing CI milestone and
-must not be merged as a completed intake implementation.
+This was intentionally not a passing CI milestone. The scope changed before
+implementation; subsequent work follows the commercial contract and its new red
+record rather than implementing the superseded vehicle-use behavior.

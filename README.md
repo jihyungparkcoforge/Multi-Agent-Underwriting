@@ -1,8 +1,14 @@
 # Multi-Agent Underwriting
 
-A personal auto insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling.
+A commercial insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The project uses its own synthetic business applications, local enrichment records, and fictional underwriting rules. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling. Premium pricing and binding coverage are outside scope.
 
-The repository is at the intake TDD red stage: standalone contract tests and a minimal unimplemented intake interface are present. No agent behavior or pipeline has been implemented. See [the project plan](plan.md) for the fictional policy, stage contracts, TDD sequence, and evidence requirements, and [the intake evidence](docs/evidence/intake/README.md) for the initial failing run.
+The repository is at the commercial intake TDD red stage: standalone contract tests and a minimal unimplemented intake interface are present. No agent behavior or pipeline has been implemented. See [the project plan](plan.md) for the stage contracts, TDD sequence, and evidence requirements, and [the commercial intake evidence](docs/evidence/intake-commercial/README.md) for the current failing run. The earlier personal-auto tests and their original log remain documented as superseded development history.
+
+## Assignment and later benchmarking
+
+The [original assignment](docs/assignment.txt) is preserved verbatim for future reference. The required implementation uses project-owned mock data and demonstrates all four stages on at least three applications, followed by a separate retry-then-escalate failure demonstration.
+
+Snorkel UNDERWRITE is reserved for a later comparison in the ignored `bench/` directory. Its tasks and labels do not define the assignment's business policy or agent contracts. Before that experiment, verify access to the original tools, guidelines, and evaluation protocol. Do not describe an adapted experiment as a reproduction of the published benchmark.
 
 ## Development environment
 
@@ -45,6 +51,6 @@ As soon as any Python file is committed, CI runs lint, formatting, type checks, 
 
 ## Repository hygiene
 
-Keep local credentials, virtual environments, caches, coverage reports, and raw run artifacts out of Git. Use `artifacts/`, `logs/`, or `traces/` for local generated output. Review evidence for credentials before publishing selected logs or screenshots under `docs/evidence/`.
+Keep local credentials, virtual environments, caches, coverage reports, and raw run artifacts out of Git. Use `artifacts/`, `logs/`, or `traces/` for local generated output. Keep benchmark downloads, runners, and comparison results in the ignored `bench/` directory. Review evidence for credentials before publishing selected logs or screenshots under `docs/evidence/`.
 
 Mock JSON datasets, shared Markdown/PDF documents, and curated evidence remain trackable. The ignore rules deliberately avoid blanket exclusions for JSON, JSONL, or PDF files. Ignoring a file does not remove it from Git if it has already been tracked.

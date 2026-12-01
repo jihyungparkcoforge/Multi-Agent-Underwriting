@@ -1,0 +1,100 @@
+{
+  "fields": {
+    "company_name": "Example Office Services",
+    "company_description": "Remote administrative services only; no manufacturing or construction.",
+    "state": "New York",
+    "lob": "general liability",
+    "annual_revenue": "750000.00",
+    "number_of_employees": 6,
+    "total_payroll": "300000.00",
+    "number_of_vehicles": 0,
+    "building_construction": "Non-combustible",
+    "net_income": "90000.00",
+    "currency": "USD",
+    "fiscal_year_start": "2025-01-01",
+    "fiscal_year_end": "2025-12-31"
+  },
+  "evidence": [
+    {
+      "field": "company_name",
+      "document_id": "application",
+      "page": 1,
+      "quote": "Example Office Services"
+    },
+    {
+      "field": "company_description",
+      "document_id": "application",
+      "page": 1,
+      "quote": "Remote administrative services only; no manufacturing or construction."
+    },
+    {
+      "field": "state",
+      "document_id": "application",
+      "page": 1,
+      "quote": "New York"
+    },
+    {
+      "field": "lob",
+      "document_id": "application",
+      "page": 1,
+      "quote": "general liability"
+    },
+    {
+      "field": "annual_revenue",
+      "document_id": "application",
+      "page": 1,
+      "quote": "USD 750,000.00"
+    },
+    {
+      "field": "number_of_employees",
+      "document_id": "application",
+      "page": 1,
+      "quote": "6"
+    },
+    {
+      "field": "total_payroll",
+      "document_id": "application",
+      "page": 1,
+      "quote": "USD 300,000.00"
+    },
+    {
+      "field": "number_of_vehicles",
+      "document_id": "application",
+      "page": 1,
+      "quote": "0"
+    },
+    {
+      "field": "building_construction",
+      "document_id": "application",
+      "page": 1,
+      "quote": "Non-combustible"
+    },
+    {
+      "field": "net_income",
+      "document_id": "application",
+      "page": 1,
+      "quote": "USD 90,000.00"
+    },
+    {
+      "field": "currency",
+      "document_id": "application",
+      "page": 1,
+      "quote": "USD"
+    },
+    {
+      "field": "fiscal_year_start",
+      "document_id": "application",
+      "page": 1,
+      "quote": "2025-01-01"
+    },
+    {
+      "field": "fiscal_year_end",
+      "document_id": "application",
+      "page": 1,
+      "quote": "2025-12-31"
+    }
+  ],
+  "business_summary": "The company provides remote administrative services.",
+  "issues": [],
+  "reason": "The application states its operations and completed-year financial figures."
+}

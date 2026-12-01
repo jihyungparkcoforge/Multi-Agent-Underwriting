@@ -7,7 +7,7 @@ The standalone commercial intake parser and validator now pass all 33 contract t
 The next design increment changes intake to PDF extraction and enrichment to
 simulated web search over synthetic HTML, with separate private records.
 [The revised plan](plan.md) defines the user flow, evidence-bearing intake contract,
-and planned Docker Compose services. These are planned, not implemented. Intake
+and planned Docker Compose services. The first PDF contract increment now has a [red-stage test record](docs/evidence/intake-pdf/README.md): 60 expected failures alongside 33 passing legacy tests. PDF behavior and services remain unimplemented. Intake
 model selection remains open pending a direct-VLM versus OCR-plus-LLM comparison.
 
 ## Assignment and later benchmarking

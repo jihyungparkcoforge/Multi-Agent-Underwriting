@@ -1,0 +1,1955 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.10, pytest-8.4.2, pluggy-1.7.0 -- /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 93 items
+
+tests/test_intake.py::test_intake_returns_the_business_summary[business-description] PASSED [  1%]
+tests/test_intake.py::test_intake_returns_the_business_summary[maximum-length-summary] PASSED [  2%]
+tests/test_intake.py::test_intake_passes_the_original_application_to_the_model PASSED [  3%]
+tests/test_intake.py::test_intake_preserves_the_original_application PASSED [  4%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[no-issues] PASSED [  5%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[missing-description] PASSED [  6%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[ambiguous-activity] PASSED [  7%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[conflicting-details] PASSED [  8%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[missing-coverage] PASSED [  9%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[four-distinct-codes] PASSED [ 10%]
+tests/test_intake.py::test_intake_preserves_the_model_explanation[short-explanation] PASSED [ 11%]
+tests/test_intake.py::test_intake_preserves_the_model_explanation[maximum-length-explanation] PASSED [ 12%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[business_summary] PASSED [ 13%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[issues] PASSED [ 15%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[reason] PASSED [ 16%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[empty-summary] PASSED [ 17%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[blank-summary] PASSED [ 18%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-summary] PASSED [ 19%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-summary] PASSED [ 20%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[summary-exceeds-limit] PASSED [ 21%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[issues-must-be-a-list] PASSED [ 22%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-issues] PASSED [ 23%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-issue] PASSED [ 24%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[unsupported-issue] PASSED [ 25%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[duplicate-issue] PASSED [ 26%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-explanation] PASSED [ 27%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-explanation] PASSED [ 29%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[explanation-exceeds-limit] PASSED [ 30%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[malformed-json] PASSED [ 31%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[array-response] PASSED [ 32%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[null-response] PASSED [ 33%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[string-response] PASSED [ 34%]
+tests/test_intake.py::test_intake_rejects_model_generated_state_fields PASSED [ 35%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[company_name] FAILED [ 36%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[company_description] FAILED [ 37%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[state] FAILED [ 38%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[lob] FAILED [ 39%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[annual_revenue] FAILED [ 40%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[number_of_employees] FAILED [ 41%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[total_payroll] FAILED [ 43%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[number_of_vehicles] FAILED [ 44%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[building_construction] FAILED [ 45%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[net_income] FAILED [ 46%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[currency] FAILED [ 47%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[fiscal_year_start] FAILED [ 48%]
+tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[fiscal_year_end] FAILED [ 49%]
+tests/test_pdf_intake.py::test_pdf_intake_sends_document_bytes_without_answer_metadata FAILED [ 50%]
+tests/test_pdf_intake.py::test_pdf_intake_keeps_field_source_reference FAILED [ 51%]
+tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[missing] FAILED [ 52%]
+tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[conflicting] FAILED [ 53%]
+tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[ambiguous] FAILED [ 54%]
+tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[unreadable] FAILED [ 55%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[boolean-count] FAILED [ 56%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[negative-count] FAILED [ 58%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[float-money] FAILED [ 59%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[nonfinite-money] FAILED [ 60%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[negative-revenue] FAILED [ 61%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[invalid-calendar-date] FAILED [ 62%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[blank-company] FAILED [ 63%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[unknown-document] FAILED [ 64%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[zero-page] FAILED [ 65%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[page-outside-pdf] FAILED [ 66%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[boolean-page] FAILED [ 67%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[empty-quote] FAILED [ 68%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[oversized-quote] FAILED [ 69%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[unknown-field] FAILED [ 70%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_evidence_for_non_null_fields FAILED [ 72%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[company_name] FAILED [ 73%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[company_description] FAILED [ 74%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[state] FAILED [ 75%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[lob] FAILED [ 76%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[annual_revenue] FAILED [ 77%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[number_of_employees] FAILED [ 78%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[total_payroll] FAILED [ 79%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[number_of_vehicles] FAILED [ 80%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[building_construction] FAILED [ 81%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[net_income] FAILED [ 82%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[currency] FAILED [ 83%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[fiscal_year_start] FAILED [ 84%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[fiscal_year_end] FAILED [ 86%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_model_generated_case_identity FAILED [ 87%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_a_json_object_response[not json] FAILED [ 88%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_a_json_object_response[[]] FAILED [ 89%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_a_json_object_response[null] FAILED [ 90%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_unreadable_input_before_calling_model[empty-file] FAILED [ 91%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_unreadable_input_before_calling_model[wrong-file-type] FAILED [ 92%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_unreadable_input_before_calling_model[damaged-pdf] FAILED [ 93%]
+tests/test_pdf_intake.py::test_pdf_intake_requires_at_least_one_document FAILED [ 94%]
+tests/test_pdf_intake.py::test_pdf_intake_accepts_signed_net_income FAILED [ 95%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_unknown_or_duplicate_issues[invented] FAILED [ 96%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_unknown_or_duplicate_issues[missing] FAILED [ 97%]
+tests/test_pdf_intake.py::test_pdf_intake_preserves_both_conflicting_source_entries FAILED [ 98%]
+tests/test_pdf_intake.py::test_pdf_intake_rejects_duplicate_document_ids FAILED [100%]
+
+=================================== FAILURES ===================================
+__________ test_pdf_intake_returns_each_declared_field[company_name] ___________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'company_name'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_______ test_pdf_intake_returns_each_declared_field[company_description] _______
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'company_description'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+______________ test_pdf_intake_returns_each_declared_field[state] ______________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'state'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_______________ test_pdf_intake_returns_each_declared_field[lob] _______________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'lob'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_returns_each_declared_field[annual_revenue] __________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'annual_revenue'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_______ test_pdf_intake_returns_each_declared_field[number_of_employees] _______
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'number_of_employees'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________ test_pdf_intake_returns_each_declared_field[total_payroll] __________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'total_payroll'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_______ test_pdf_intake_returns_each_declared_field[number_of_vehicles] ________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'number_of_vehicles'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+______ test_pdf_intake_returns_each_declared_field[building_construction] ______
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'building_construction'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+___________ test_pdf_intake_returns_each_declared_field[net_income] ____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'net_income'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+____________ test_pdf_intake_returns_each_declared_field[currency] _____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'currency'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________ test_pdf_intake_returns_each_declared_field[fiscal_year_start] ________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'fiscal_year_start'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_returns_each_declared_field[fiscal_year_end] _________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'fiscal_year_end'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_sends_document_bytes_without_answer_metadata _________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_sends_document_bytes_without_answer_metadata(document, payload):
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+>       await pdf_intake_agent([document], model=model)
+
+tests/test_pdf_intake.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________________ test_pdf_intake_keeps_field_source_reference _________________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_keeps_field_source_reference(document, payload):
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_preserves_unresolved_value_as_null[missing] __________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...uction.', 'company_name': 'Example Office Services', ...}, 'issues': [{'code': 'missing', 'field': 'net_income'}], ...}
+code = 'missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("code", ["missing", "conflicting", "ambiguous", "unreadable"])
+    async def test_pdf_intake_preserves_unresolved_value_as_null(document, payload, code):
+        payload["fields"]["net_income"] = None
+        payload["evidence"] = [e for e in payload["evidence"] if e["field"] != "net_income"]
+        payload["issues"] = [{"field": "net_income", "code": code}]
+    
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_______ test_pdf_intake_preserves_unresolved_value_as_null[conflicting] ________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...on.', 'company_name': 'Example Office Services', ...}, 'issues': [{'code': 'conflicting', 'field': 'net_income'}], ...}
+code = 'conflicting'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("code", ["missing", "conflicting", "ambiguous", "unreadable"])
+    async def test_pdf_intake_preserves_unresolved_value_as_null(document, payload, code):
+        payload["fields"]["net_income"] = None
+        payload["evidence"] = [e for e in payload["evidence"] if e["field"] != "net_income"]
+        payload["issues"] = [{"field": "net_income", "code": code}]
+    
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________ test_pdf_intake_preserves_unresolved_value_as_null[ambiguous] _________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...tion.', 'company_name': 'Example Office Services', ...}, 'issues': [{'code': 'ambiguous', 'field': 'net_income'}], ...}
+code = 'ambiguous'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("code", ["missing", "conflicting", "ambiguous", "unreadable"])
+    async def test_pdf_intake_preserves_unresolved_value_as_null(document, payload, code):
+        payload["fields"]["net_income"] = None
+        payload["evidence"] = [e for e in payload["evidence"] if e["field"] != "net_income"]
+        payload["issues"] = [{"field": "net_income", "code": code}]
+    
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________ test_pdf_intake_preserves_unresolved_value_as_null[unreadable] ________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...ion.', 'company_name': 'Example Office Services', ...}, 'issues': [{'code': 'unreadable', 'field': 'net_income'}], ...}
+code = 'unreadable'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("code", ["missing", "conflicting", "ambiguous", "unreadable"])
+    async def test_pdf_intake_preserves_unresolved_value_as_null(document, payload, code):
+        payload["fields"]["net_income"] = None
+        payload["evidence"] = [e for e in payload["evidence"] if e["field"] != "net_income"]
+        payload["issues"] = [{"field": "net_income", "code": code}]
+    
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_rejects_invalid_field_values[boolean-count] __________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'number_of_employees', value = True
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("field_name", "value"),
+        [
+            pytest.param("number_of_employees", True, id="boolean-count"),
+            pytest.param("number_of_vehicles", -1, id="negative-count"),
+            pytest.param("annual_revenue", 750000.0, id="float-money"),
+            pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
+            pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
+            pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+            pytest.param("company_name", "   ", id="blank-company"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_name, value):
+        payload["fields"][field_name] = value
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_rejects_invalid_field_values[negative-count] _________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'number_of_vehicles', value = -1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("field_name", "value"),
+        [
+            pytest.param("number_of_employees", True, id="boolean-count"),
+            pytest.param("number_of_vehicles", -1, id="negative-count"),
+            pytest.param("annual_revenue", 750000.0, id="float-money"),
+            pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
+            pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
+            pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+            pytest.param("company_name", "   ", id="blank-company"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_name, value):
+        payload["fields"][field_name] = value
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________ test_pdf_intake_rejects_invalid_field_values[float-money] ___________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'annual_revenue', value = 750000.0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("field_name", "value"),
+        [
+            pytest.param("number_of_employees", True, id="boolean-count"),
+            pytest.param("number_of_vehicles", -1, id="negative-count"),
+            pytest.param("annual_revenue", 750000.0, id="float-money"),
+            pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
+            pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
+            pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+            pytest.param("company_name", "   ", id="blank-company"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_name, value):
+        payload["fields"][field_name] = value
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________ test_pdf_intake_rejects_invalid_field_values[nonfinite-money] _________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'annual_revenue', value = 'NaN'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("field_name", "value"),
+        [
+            pytest.param("number_of_employees", True, id="boolean-count"),
+            pytest.param("number_of_vehicles", -1, id="negative-count"),
+            pytest.param("annual_revenue", 750000.0, id="float-money"),
+            pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
+            pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
+            pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+            pytest.param("company_name", "   ", id="blank-company"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_name, value):
+        payload["fields"][field_name] = value
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________ test_pdf_intake_rejects_invalid_field_values[negative-revenue] ________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'annual_revenue', value = '-1.00'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("field_name", "value"),
+        [
+            pytest.param("number_of_employees", True, id="boolean-count"),
+            pytest.param("number_of_vehicles", -1, id="negative-count"),
+            pytest.param("annual_revenue", 750000.0, id="float-money"),
+            pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
+            pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
+            pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+            pytest.param("company_name", "   ", id="blank-company"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_name, value):
+        payload["fields"][field_name] = value
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_____ test_pdf_intake_rejects_invalid_field_values[invalid-calendar-date] ______
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'fiscal_year_end', value = '2025-02-30'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("field_name", "value"),
+        [
+            pytest.param("number_of_employees", True, id="boolean-count"),
+            pytest.param("number_of_vehicles", -1, id="negative-count"),
+            pytest.param("annual_revenue", 750000.0, id="float-money"),
+            pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
+            pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
+            pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+            pytest.param("company_name", "   ", id="blank-company"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_name, value):
+        payload["fields"][field_name] = value
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_rejects_invalid_field_values[blank-company] __________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...emote administrative services only; no manufacturing or construction.', 'company_name': '   ', ...}, 'issues': [], ...}
+field_name = 'company_name', value = '   '
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("field_name", "value"),
+        [
+            pytest.param("number_of_employees", True, id="boolean-count"),
+            pytest.param("number_of_vehicles", -1, id="negative-count"),
+            pytest.param("annual_revenue", 750000.0, id="float-money"),
+            pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
+            pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
+            pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+            pytest.param("company_name", "   ", id="blank-company"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_name, value):
+        payload["fields"][field_name] = value
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________ test_pdf_intake_rejects_invalid_evidence[unknown-document] __________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'unsubmitted... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+key = 'document_id', value = 'unsubmitted'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            pytest.param("document_id", "unsubmitted", id="unknown-document"),
+            pytest.param("page", 0, id="zero-page"),
+            pytest.param("page", 2, id="page-outside-pdf"),
+            pytest.param("page", True, id="boolean-page"),
+            pytest.param("quote", "", id="empty-quote"),
+            pytest.param("quote", "x" * 301, id="oversized-quote"),
+            pytest.param("field", "case_id", id="unknown-field"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_evidence(document, payload, key, value):
+        payload["evidence"][0][key] = value
+    
+        with pytest.raises(IntakeValidationError, match="evidence"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_____________ test_pdf_intake_rejects_invalid_evidence[zero-page] ______________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+key = 'page', value = 0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            pytest.param("document_id", "unsubmitted", id="unknown-document"),
+            pytest.param("page", 0, id="zero-page"),
+            pytest.param("page", 2, id="page-outside-pdf"),
+            pytest.param("page", True, id="boolean-page"),
+            pytest.param("quote", "", id="empty-quote"),
+            pytest.param("quote", "x" * 301, id="oversized-quote"),
+            pytest.param("field", "case_id", id="unknown-field"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_evidence(document, payload, key, value):
+        payload["evidence"][0][key] = value
+    
+        with pytest.raises(IntakeValidationError, match="evidence"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________ test_pdf_intake_rejects_invalid_evidence[page-outside-pdf] __________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+key = 'page', value = 2
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            pytest.param("document_id", "unsubmitted", id="unknown-document"),
+            pytest.param("page", 0, id="zero-page"),
+            pytest.param("page", 2, id="page-outside-pdf"),
+            pytest.param("page", True, id="boolean-page"),
+            pytest.param("quote", "", id="empty-quote"),
+            pytest.param("quote", "x" * 301, id="oversized-quote"),
+            pytest.param("field", "case_id", id="unknown-field"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_evidence(document, payload, key, value):
+        payload["evidence"][0][key] = value
+    
+        with pytest.raises(IntakeValidationError, match="evidence"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+____________ test_pdf_intake_rejects_invalid_evidence[boolean-page] ____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+key = 'page', value = True
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            pytest.param("document_id", "unsubmitted", id="unknown-document"),
+            pytest.param("page", 0, id="zero-page"),
+            pytest.param("page", 2, id="page-outside-pdf"),
+            pytest.param("page", True, id="boolean-page"),
+            pytest.param("quote", "", id="empty-quote"),
+            pytest.param("quote", "x" * 301, id="oversized-quote"),
+            pytest.param("field", "case_id", id="unknown-field"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_evidence(document, payload, key, value):
+        payload["evidence"][0][key] = value
+    
+        with pytest.raises(IntakeValidationError, match="evidence"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+____________ test_pdf_intake_rejects_invalid_evidence[empty-quote] _____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+key = 'quote', value = ''
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            pytest.param("document_id", "unsubmitted", id="unknown-document"),
+            pytest.param("page", 0, id="zero-page"),
+            pytest.param("page", 2, id="page-outside-pdf"),
+            pytest.param("page", True, id="boolean-page"),
+            pytest.param("quote", "", id="empty-quote"),
+            pytest.param("quote", "x" * 301, id="oversized-quote"),
+            pytest.param("field", "case_id", id="unknown-field"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_evidence(document, payload, key, value):
+        payload["evidence"][0][key] = value
+    
+        with pytest.raises(IntakeValidationError, match="evidence"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________ test_pdf_intake_rejects_invalid_evidence[oversized-quote] ___________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+key = 'quote'
+value = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            pytest.param("document_id", "unsubmitted", id="unknown-document"),
+            pytest.param("page", 0, id="zero-page"),
+            pytest.param("page", 2, id="page-outside-pdf"),
+            pytest.param("page", True, id="boolean-page"),
+            pytest.param("quote", "", id="empty-quote"),
+            pytest.param("quote", "x" * 301, id="oversized-quote"),
+            pytest.param("field", "case_id", id="unknown-field"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_evidence(document, payload, key, value):
+        payload["evidence"][0][key] = value
+    
+        with pytest.raises(IntakeValidationError, match="evidence"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+___________ test_pdf_intake_rejects_invalid_evidence[unknown-field] ____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+key = 'field', value = 'case_id'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("key", "value"),
+        [
+            pytest.param("document_id", "unsubmitted", id="unknown-document"),
+            pytest.param("page", 0, id="zero-page"),
+            pytest.param("page", 2, id="page-outside-pdf"),
+            pytest.param("page", True, id="boolean-page"),
+            pytest.param("quote", "", id="empty-quote"),
+            pytest.param("quote", "x" * 301, id="oversized-quote"),
+            pytest.param("field", "case_id", id="unknown-field"),
+        ],
+    )
+    async def test_pdf_intake_rejects_invalid_evidence(document, payload, key, value):
+        payload["evidence"][0][key] = value
+    
+        with pytest.raises(IntakeValidationError, match="evidence"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+____________ test_pdf_intake_requires_evidence_for_non_null_fields _____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_requires_evidence_for_non_null_fields(document, payload):
+        payload["evidence"] = [e for e in payload["evidence"] if e["field"] != "annual_revenue"]
+    
+        with pytest.raises(IntakeValidationError, match="annual_revenue"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[company_name] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...: 'Remote administrative services only; no manufacturing or construction.', 'currency': 'USD', ...}, 'issues': [], ...}
+field_name = 'company_name'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[company_description] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...onstruction': 'Non-combustible', 'company_name': 'Example Office Services', 'currency': 'USD', ...}, 'issues': [], ...}
+field_name = 'company_description'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+____ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[state] _____
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'state'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_____ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[lob] ______
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'lob'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[annual_revenue] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...manufacturing or construction.', 'company_name': 'Example Office Services', 'currency': 'USD', ...}, 'issues': [], ...}
+field_name = 'annual_revenue'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[number_of_employees] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'number_of_employees'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[total_payroll] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'total_payroll'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[number_of_vehicles] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'number_of_vehicles'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[building_construction] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...manufacturing or construction.', 'company_name': 'Example Office Services', 'currency': 'USD', ...}, 'issues': [], ...}
+field_name = 'building_construction'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[net_income] __
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'net_income'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+___ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[currency] ___
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'currency'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[fiscal_year_start] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'fiscal_year_start'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_requires_explicit_field_keys_even_when_unknown[fiscal_year_end] _
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+field_name = 'fiscal_year_end'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field_name", FIELD_NAMES)
+    async def test_pdf_intake_requires_explicit_field_keys_even_when_unknown(
+        document, payload, field_name
+    ):
+        del payload["fields"][field_name]
+    
+        with pytest.raises(IntakeValidationError, match=field_name):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+____________ test_pdf_intake_rejects_model_generated_case_identity _____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'case_id': 'invented', 'evidence': [{'doc...administrative services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_rejects_model_generated_case_identity(document, payload):
+        payload["case_id"] = "invented"
+    
+        with pytest.raises(IntakeValidationError, match="case_id"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________ test_pdf_intake_requires_a_json_object_response[not json] ___________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+response = 'not json'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("response", ["not json", "[]", "null"])
+    async def test_pdf_intake_requires_a_json_object_response(document, response):
+        with pytest.raises(IntakeValidationError, match="JSON object"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(response))
+
+tests/test_pdf_intake.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_____________ test_pdf_intake_requires_a_json_object_response[[]] ______________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+response = '[]'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("response", ["not json", "[]", "null"])
+    async def test_pdf_intake_requires_a_json_object_response(document, response):
+        with pytest.raises(IntakeValidationError, match="JSON object"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(response))
+
+tests/test_pdf_intake.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+____________ test_pdf_intake_requires_a_json_object_response[null] _____________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+response = 'null'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("response", ["not json", "[]", "null"])
+    async def test_pdf_intake_requires_a_json_object_response(document, response):
+        with pytest.raises(IntakeValidationError, match="JSON object"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(response))
+
+tests/test_pdf_intake.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__ test_pdf_intake_rejects_unreadable_input_before_calling_model[empty-file] ___
+
+content = b''
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "content",
+        [
+            pytest.param(b"", id="empty-file"),
+            pytest.param(b"not a PDF", id="wrong-file-type"),
+            pytest.param(b"%PDF-1.7\ntruncated", id="damaged-pdf"),
+        ],
+    )
+    async def test_pdf_intake_rejects_unreadable_input_before_calling_model(content, payload):
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+        with pytest.raises(PdfInputError):
+>           await pdf_intake_agent([PdfDocument("application", content)], model=model)
+
+tests/test_pdf_intake.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_ test_pdf_intake_rejects_unreadable_input_before_calling_model[wrong-file-type] _
+
+content = b'not a PDF'
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "content",
+        [
+            pytest.param(b"", id="empty-file"),
+            pytest.param(b"not a PDF", id="wrong-file-type"),
+            pytest.param(b"%PDF-1.7\ntruncated", id="damaged-pdf"),
+        ],
+    )
+    async def test_pdf_intake_rejects_unreadable_input_before_calling_model(content, payload):
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+        with pytest.raises(PdfInputError):
+>           await pdf_intake_agent([PdfDocument("application", content)], model=model)
+
+tests/test_pdf_intake.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'not a PDF')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__ test_pdf_intake_rejects_unreadable_input_before_calling_model[damaged-pdf] __
+
+content = b'%PDF-1.7\ntruncated'
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "content",
+        [
+            pytest.param(b"", id="empty-file"),
+            pytest.param(b"not a PDF", id="wrong-file-type"),
+            pytest.param(b"%PDF-1.7\ntruncated", id="damaged-pdf"),
+        ],
+    )
+    async def test_pdf_intake_rejects_unreadable_input_before_calling_model(content, payload):
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+        with pytest.raises(PdfInputError):
+>           await pdf_intake_agent([PdfDocument("application", content)], model=model)
+
+tests/test_pdf_intake.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.7\ntruncated')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________________ test_pdf_intake_requires_at_least_one_document ________________
+
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_requires_at_least_one_document(payload):
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+        with pytest.raises(PdfInputError, match="document"):
+>           await pdf_intake_agent([], model=model)
+
+tests/test_pdf_intake.py:190: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = []
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________________ test_pdf_intake_accepts_signed_net_income ___________________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_accepts_signed_net_income(document, payload):
+        payload["fields"]["net_income"] = "-90000.00"
+        # A scripted alternative declaration tests numeric validation, not this PDF's truth.
+>       result = await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_pdf_intake.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________ test_pdf_intake_rejects_unknown_or_duplicate_issues[invented] _________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...ices', ...}, 'issues': [{'code': 'invented', 'field': 'net_income'}, {'code': 'invented', 'field': 'net_income'}], ...}
+code = 'invented'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("code", ["invented", "missing"])
+    async def test_pdf_intake_rejects_unknown_or_duplicate_issues(document, payload, code):
+        issue = {"field": "net_income", "code": code}
+        payload["fields"]["net_income"] = None
+        payload["issues"] = [issue, issue]
+    
+        with pytest.raises(IntakeValidationError, match="issues"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+_________ test_pdf_intake_rejects_unknown_or_duplicate_issues[missing] _________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application...rvices', ...}, 'issues': [{'code': 'missing', 'field': 'net_income'}, {'code': 'missing', 'field': 'net_income'}], ...}
+code = 'missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("code", ["invented", "missing"])
+    async def test_pdf_intake_rejects_unknown_or_duplicate_issues(document, payload, code):
+        issue = {"field": "net_income", "code": code}
+        payload["fields"]["net_income"] = None
+        payload["issues"] = [issue, issue]
+    
+        with pytest.raises(IntakeValidationError, match="issues"):
+>           await pdf_intake_agent([document], model=ScriptedPdfModel(json.dumps(payload)))
+
+tests/test_pdf_intake.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+__________ test_pdf_intake_preserves_both_conflicting_source_entries ___________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application..., 'company_name': 'Example Office Services', ...}, 'issues': [{'code': 'conflicting', 'field': 'annual_revenue'}], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_preserves_both_conflicting_source_entries(document, payload):
+        payload["fields"]["annual_revenue"] = None
+        payload["issues"] = [{"field": "annual_revenue", "code": "conflicting"}]
+        payload["evidence"].append(
+            {
+                "field": "annual_revenue",
+                "document_id": "supporting",
+                "page": 1,
+                "quote": "USD 900,000.00",
+            }
+        )
+        # Reuse bytes only to exercise document references; this is not a live conflict fixture.
+        supporting = PdfDocument("supporting", document.content)
+    
+>       result = await pdf_intake_agent(
+            [document, supporting], model=ScriptedPdfModel(json.dumps(payload))
+        )
+
+tests/test_pdf_intake.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+________________ test_pdf_intake_rejects_duplicate_document_ids ________________
+
+document = PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://w... PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')
+payload = {'business_summary': 'The company provides remote administrative services.', 'evidence': [{'document_id': 'application... services only; no manufacturing or construction.', 'company_name': 'Example Office Services', ...}, 'issues': [], ...}
+
+    @pytest.mark.asyncio
+    async def test_pdf_intake_rejects_duplicate_document_ids(document, payload):
+        model = ScriptedPdfModel(json.dumps(payload))
+    
+        with pytest.raises(PdfInputError, match="document_id"):
+>           await pdf_intake_agent([document, document], model=model)
+
+tests/test_pdf_intake.py:245: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+documents = [PdfDocument(document_id='application', content=b'%PDF-1.4\n%\x93\x8c\x8b\x9e ReportLab Generated PDF document http://...PDF document -- digest (http://www.reportlab.com)\n\n/Info 6 0 R\n/Root 5 0 R\n/Size 9\n>>\nstartxref\n2127\n%%EOF\n')]
+
+    async def pdf_intake_agent(
+        documents: Sequence[PdfDocument], *, model: PdfIntakeModel
+    ) -> PdfIntakeResult:
+        """Validate PDFs and extract evidence-linked declarations through the model."""
+>       raise NotImplementedError("PDF intake is not implemented")
+E       NotImplementedError: PDF intake is not implemented
+
+src/underwriting/pdf_intake.py:51: NotImplementedError
+=========================== short test summary info ============================
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[company_name]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[company_description]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[state]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[lob]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[annual_revenue]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[number_of_employees]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[total_payroll]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[number_of_vehicles]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[building_construction]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[net_income]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[currency]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[fiscal_year_start]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_returns_each_declared_field[fiscal_year_end]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_sends_document_bytes_without_answer_metadata
+FAILED tests/test_pdf_intake.py::test_pdf_intake_keeps_field_source_reference
+FAILED tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[missing]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[conflicting]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[ambiguous]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_preserves_unresolved_value_as_null[unreadable]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[boolean-count]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[negative-count]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[float-money]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[nonfinite-money]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[negative-revenue]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[invalid-calendar-date]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_field_values[blank-company]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[unknown-document]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[zero-page]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[page-outside-pdf]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[boolean-page]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[empty-quote]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[oversized-quote]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_invalid_evidence[unknown-field]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_evidence_for_non_null_fields
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[company_name]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[company_description]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[state]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[lob]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[annual_revenue]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[number_of_employees]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[total_payroll]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[number_of_vehicles]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[building_construction]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[net_income]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[currency]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[fiscal_year_start]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_explicit_field_keys_even_when_unknown[fiscal_year_end]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_model_generated_case_identity
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_a_json_object_response[not json]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_a_json_object_response[[]]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_a_json_object_response[null]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_unreadable_input_before_calling_model[empty-file]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_unreadable_input_before_calling_model[wrong-file-type]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_unreadable_input_before_calling_model[damaged-pdf]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_requires_at_least_one_document
+FAILED tests/test_pdf_intake.py::test_pdf_intake_accepts_signed_net_income - ...
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_unknown_or_duplicate_issues[invented]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_unknown_or_duplicate_issues[missing]
+FAILED tests/test_pdf_intake.py::test_pdf_intake_preserves_both_conflicting_source_entries
+FAILED tests/test_pdf_intake.py::test_pdf_intake_rejects_duplicate_document_ids
+======================== 60 failed, 33 passed in 0.30s =========================

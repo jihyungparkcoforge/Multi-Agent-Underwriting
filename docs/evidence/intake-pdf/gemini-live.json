@@ -1,0 +1,149 @@
+{
+  "model": "gemini-4-neon",
+  "pdf_sha256": "97fcd90e417e7db45d7cbd3b00e3d21cc97401188320722beb7d6e9df5617b2f",
+  "result": {
+    "fields": {
+      "company_name": "Example Office Services",
+      "company_description": "Remote administrative services only; no manufacturing or construction.",
+      "state": "New York",
+      "lob": "general liability",
+      "annual_revenue": "750000.00",
+      "number_of_employees": 6,
+      "total_payroll": "300000.00",
+      "number_of_vehicles": 0,
+      "building_construction": "Non-combustible",
+      "net_income": "90000.00",
+      "currency": "USD",
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31"
+    },
+    "evidence": [
+      {
+        "field": "company_name",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Company name Example Office Services"
+      },
+      {
+        "field": "company_description",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Remote administrative services only; no manufacturing or construction."
+      },
+      {
+        "field": "state",
+        "document_id": "application",
+        "page": 1,
+        "quote": "State New York"
+      },
+      {
+        "field": "lob",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Requested coverage general liability"
+      },
+      {
+        "field": "annual_revenue",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Annual revenue USD 750,000.00"
+      },
+      {
+        "field": "number_of_employees",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Employees 6"
+      },
+      {
+        "field": "total_payroll",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Annual payroll USD 300,000.00"
+      },
+      {
+        "field": "number_of_vehicles",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Vehicles 0"
+      },
+      {
+        "field": "building_construction",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Building construction Non-combustible"
+      },
+      {
+        "field": "net_income",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Net income USD 90,000.00"
+      },
+      {
+        "field": "currency",
+        "document_id": "application",
+        "page": 1,
+        "quote": "All amounts are in USD."
+      },
+      {
+        "field": "fiscal_year_start",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Fiscal year start 2025-01-01"
+      },
+      {
+        "field": "fiscal_year_end",
+        "document_id": "application",
+        "page": 1,
+        "quote": "Fiscal year end 2025-12-31"
+      }
+    ],
+    "issues": [],
+    "business_summary": "Example Office Services is a New York company providing remote administrative services only, with no manufacturing or construction, seeking general liability coverage.",
+    "reason": "All required commercial insurance declaration fields were found in the supplied application document."
+  },
+  "field_matches": {
+    "company_name": true,
+    "company_description": true,
+    "state": true,
+    "lob": true,
+    "annual_revenue": true,
+    "number_of_employees": true,
+    "total_payroll": true,
+    "number_of_vehicles": true,
+    "building_construction": true,
+    "net_income": true,
+    "currency": true,
+    "fiscal_year_start": true,
+    "fiscal_year_end": true
+  },
+  "status": "success",
+  "calls": [
+    {
+      "model": "gemini-4-neon",
+      "duration_seconds": 11.30734108411707,
+      "usage": {
+        "candidates_token_count": 557,
+        "candidates_tokens_details": [
+          {
+            "modality": "TEXT",
+            "token_count": 557
+          }
+        ],
+        "prompt_token_count": 2462,
+        "prompt_tokens_details": [
+          {
+            "modality": "TEXT",
+            "token_count": 1942
+          },
+          {
+            "modality": "IMAGE",
+            "token_count": 520
+          }
+        ],
+        "thoughts_token_count": 613,
+        "total_token_count": 3632
+      },
+      "status": "success"
+    }
+  ]
+}

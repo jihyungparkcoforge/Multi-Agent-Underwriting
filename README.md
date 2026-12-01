@@ -2,7 +2,7 @@
 
 A personal auto insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling.
 
-The current repository contains the design and development configuration only. No agents or pipeline have been implemented. See [the project plan](plan.md) for the fictional policy, stage contracts, TDD sequence, and evidence requirements.
+The repository is at the intake TDD red stage: standalone contract tests and a minimal unimplemented intake interface are present. No agent behavior or pipeline has been implemented. See [the project plan](plan.md) for the fictional policy, stage contracts, TDD sequence, and evidence requirements, and [the intake evidence](docs/evidence/intake/README.md) for the initial failing run.
 
 ## Development environment
 

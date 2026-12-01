@@ -2,7 +2,7 @@
 
 Date: 2026-12-01
 
-Status: Commercial insurance scope revision, before behavior implementation. The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt). Personal-auto policy rules are superseded. The six-factor policy is specified below as `commercial-gl-v1`, before risk-stage implementation. It is independent of Snorkel rules.
+Status: PDF intake and simulated web enrichment design revision. The structured-input intake validator was implemented in `acc5667`; PDF intake, provider integration, search services, and orchestration are not yet implemented. This revision precedes their implementation. The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt). Personal-auto policy rules are superseded. The six-factor policy is specified below as `commercial-gl-v1`, before risk-stage implementation. It is independent of Snorkel rules.
 
 ## 1. Purpose and Scope
 
@@ -12,7 +12,7 @@ The assignment uses project-owned mock business applications, enrichment records
 
 - Start with one company and one requested commercial general liability product per application.
 - Assess business operations, relevant history, and the fictional insurer's appetite and risk criteria.
-- Keep the data schema compatible with Snorkel's business-profile fields to support later evaluation without rebuilding the intake interface.
+- Keep the data schema compatible with Snorkel's business-profile fields to support later evaluation through a separate future import adapter.
 - Commercial activity is normal input. It is not an automatic rejection condition.
 - Exclude premium pricing, binding coverage, and claims adjudication.
 - Keep product recommendations, policy limits, and deductibles as later benchmark extensions rather than requirements of the initial assignment pipeline.
@@ -29,8 +29,9 @@ Agent functions receive explicit inputs and return small structured results. The
 | Field | Purpose |
 |---|---|
 | `case_id`, `run_id`, `company_id` | Application-owned execution and business identity |
-| `raw_application` | Original business profile, requested line of business, and task |
-| `intake_result` | Business summary and unresolved application issues |
+| `source_documents` | Immutable submitted PDFs, code-owned IDs, hashes, page counts, and document roles |
+| `raw_application` | Original declarations extracted from PDFs, retaining source evidence |
+| `intake_result` | Extracted profile, field evidence, summary, and unresolved application issues |
 | `enrichment_result` | Matched source records, business classification, and discrepancies |
 | `risk_result` | Validated risk factors and code-calculated risk score |
 | `recommendation_result` | Decision, explanation, and supporting evidence |
@@ -45,26 +46,70 @@ When evidence changes, invalidate affected downstream results and rerun those st
 
 | Agent | Input and responsibility | Small model output |
 |---|---|---|
-| `intake_agent` | Read business profile and requested coverage; summarize operations and identify uncertainty | `business_summary`, `issues`, `reason` |
-| `enrichment_agent` | Compare original application with matched local business and history records | `issues`, `reason`, `needs_rework` |
+| `intake_agent` | Read submitted PDF pages; extract declarations, summarize operations, and identify uncertainty | `fields`, `evidence`, `business_summary`, `issues`, `reason` |
+| `enrichment_agent` | Search and read synthetic public sources; retrieve authorized private records; compare them with declarations | Evidence-linked findings, `issues`, `reason`, `needs_rework` |
 | `risk_scoring_agent` | Identify supported factors under the versioned fictional commercial policy | `factor_codes`, `reason`, `needs_rework` |
 | `recommendation_agent` | Recommend an outcome using validated factors, score, and explicit appetite rules | `decision`, `reason`, `needs_rework` |
 
-The intake contract is the first TDD increment:
+### 3.1 PDF intake contract (next TDD increment)
 
-- `business_summary`: nonblank string, at most 500 characters. Preserve uncertainty; when the description is missing, say it is unavailable rather than inventing operations.
-- `issues`: at most four distinct codes from `missing_business_description`, `ambiguous_business_activity`, `conflicting_application_details`, and `missing_line_of_business`.
-- `reason`: string, at most 300 characters.
-- Require exactly these three model-generated fields. Reject unsupported fields, malformed JSON, invalid types, duplicates, and unsupported issue codes.
-- Company IDs, revenues, employee counts, requested LOB, and other supplied structured fields remain application-owned; the model does not regenerate them.
-- The model receives the unmodified application through a typed provider boundary. Unit tests replace only the external model response. They do not prove live interpretation quality.
+The existing three-field structured-input contract remains historical green-stage
+evidence, not evidence of PDF extraction. Revise its tests before implementing
+this contract; preserve prior red and green logs.
+
+- Input: one English application PDF, with optional supporting PDFs. Start with
+  short text PDFs and scanned pages; handwriting and severely degraded scans are
+  outside the initial acceptance set. Validate file type, readability, encryption,
+  and configured size/page limits before a model call. Set exact limits in tests.
+- Code assigns document IDs and page numbers. The provider boundary receives the
+  PDFs or rendered page images and a fixed extraction schema. Never pass the
+  synthetic fixture's source JSON as hidden model input.
+- `fields`: a fixed object containing `company_name`, `company_description`,
+  `state`, `lob`, `annual_revenue`, `number_of_employees`, `total_payroll`,
+  `number_of_vehicles`, `building_construction`, `net_income`, `currency`,
+  `fiscal_year_start`, and `fiscal_year_end`. Every key is required; absent or
+  unresolved values are null. Monetary values are decimal strings, counts are
+  nonnegative integers (not booleans), and dates use ISO format. Negative net
+  income is valid. Do not infer USD, a fiscal year, or requested coverage.
+- `evidence`: entries with `field`, code-issued `document_id`, one-based `page`,
+  and a short verbatim `quote` (at most 300 characters). Every non-null field must
+  have supporting evidence. Conflicting candidates retain both source entries;
+  the unresolved field remains null. Evidence may reference only supplied pages.
+- `business_summary`: nonblank, at most 500 characters; preserve uncertainty.
+- `issues`: small records with `field` and one of `missing`, `conflicting`,
+  `ambiguous`, or `unreadable`; reject duplicate records and unknown fields/codes.
+- `reason`: at most 300 characters. Reject unexpected output fields and invalid
+  types. Code validates schema, ranges, document references, and evidence coverage.
+  Structural checks alone do not prove a quote is visually grounded; evaluate
+  source accuracy against independently reviewed PDF fixtures.
+- Code owns `case_id`, `run_id`, `company_id`, task (`appetite_check`), policy
+  version, and traces. Extracted identity is a declaration, not a verified match.
+  Preserve original documents separately from normalized values. Other products
+  are flagged as out of scope rather than silently mapped to general liability.
+
+### 3.2 Extraction and retrieval model decision
+
+Keep the intake provider replaceable. Compare direct multimodal PDF extraction
+with specialist OCR followed by an LLM using the same documents and output
+contract. No winner or specific intake model has been selected. Measure exact
+field accuracy, missing-value handling, conflicts, evidence accuracy, total
+latency, and full cost (including OCR), with model/version and settings recorded.
+Use development fixtures for selection and separate held-out variations for the
+reported comparison; do not treat three demonstration cases as a broad benchmark.
+
+Visual embedding models solve a different problem: finding relevant pages in a
+large document collection. They do not return the extracted application fields.
+Granite Embedding Vision R2 is an optional later retrieval experiment, not an
+intake replacement or an initial dependency. Its reported 35.3 pages/s is page
+encoding throughput on an H200, not end-to-end extraction throughput.
+Source: [IBM's model introduction](https://huggingface.co/blog/ibm-granite/granite-embedding-748m-vision-r2).
 
 Later stage schemas will be finalized with their standalone tests. Use flat outputs, short explanations, and small predefined code lists. Code attaches records and evidence IDs, checks applicable factors, calculates scores, and enforces policy consistency. Never have a model generate the complete case record. For rework responses, do not accept an incomplete score or recommendation as a final result.
 
 ## 4. Normal Flow and Rework
 
 ```text
-Intake → Enrichment → Risk scoring → Recommendation → Policy validation → Result
+PDF submission → Intake → Enrichment → Risk scoring → Recommendation → Policy validation → Result
 ```
 
 | Backward transition | Purpose |
@@ -79,6 +124,52 @@ For the assignment's complete-input demonstration, use the original application 
 
 A designated, correctly matched authoritative source may resolve a discrepancy. Preserve both values and explain the resolution. Never accept another company's record. Benchmark-specific user simulation and follow-up questions belong to the later benchmark runner and must follow its declared protocol.
 
+### 4.1 User flow and execution boundary
+
+An underwriting operator submits a PDF application and optional supporting
+financial/history documents through the CLI. The system validates inputs,
+extracts declarations, gathers evidence, scores the case, and returns a result
+file and readable summary with the decision, reasons, score (when available),
+sources, and unresolved requirements. It also writes complete traces. Human
+review is a terminal handoff report; an interactive applicant conversation and
+an underwriter case-management UI are outside this increment.
+
+Rework requests identify the disputed field, evidence, and reason. Re-reading
+cannot supply facts absent from every source. Preserve earlier results for audit,
+invalidate dependent results, and escalate unresolved cases within the existing
+rework limit. Missing search results do not imply an ineligible company.
+
+### 4.2 Simulated web search and deployment
+
+Use two Docker Compose services, introduced incrementally:
+
+- `mock-web`: static synthetic company HTML pages and a deterministic search API.
+  `search_company_sources(query)` returns source IDs, titles, URLs, and snippets.
+  `read_source(source_id)` performs an actual HTTP fetch and HTML-to-text parsing.
+  Query terms must affect retrieval; do not hardcode final answers by case ID.
+- `underwriting`: the CLI pipeline, using external model APIs and the internal
+  `mock-web` network endpoint. Mount input PDFs read-only and output artifacts to
+  a writable volume; inject credentials at runtime, never into an image.
+
+The planned one-command demonstration is `docker compose up --build`, with a
+configured input and result destination. Final CLI syntax and container lifecycle
+will be defined with entry-point tests. Docker packaging does not replace
+standalone tests or justify connecting all four agents early.
+
+Public HTML fixtures cover company descriptions and synthetic registry entries,
+including dated and similarly named distractors. Private financial statements,
+claim histories, and safety records remain submitted documents or separately
+scoped internal lookup fixtures, not public website content. The policy KB is a
+predefined versioned insurer resource. Company facts are collected per case;
+there is no assumption that every possible applicant is already in a database.
+
+Agents choose queries and sources. Code controls the source catalog, permitted
+local URLs, identity checks, and bounded requests. Treat retrieved text as
+untrusted evidence, never instructions. Record queries, selected pages, HTTP
+outcomes, source dates, durations, and case-specific evidence. Explain the service
+as simulated web search over synthetic documents, not live internet research.
+Define tool-call limits and timeout behavior in enrichment TDD before integration.
+
 ## 5. Project-Owned Data and Commercial Policy
 
 ### 5.1 Input compatibility
@@ -87,8 +178,8 @@ Use the English business-profile fields documented in [docs/data-contract.md](do
 
 Keep three distinct resources:
 
-1. Business applications: supplied company information, requested LOB, and task.
-2. Enrichment records: independently maintained local business details and dated loss history, keyed by company identity.
+1. Business applications: synthetic PDFs containing supplied company information and requested LOB. Existing JSON fixtures are authoring specifications and evaluator references, not runtime intake inputs.
+2. Enrichment sources: public synthetic HTML and separate private records, with company identity and dated provenance. Existing JSON records are specifications for these sources.
 3. Versioned fictional policy: permitted activities, explicit exclusions, factor definitions, scoring weights, decision thresholds, and referral rules.
 
 Create these fixtures during their corresponding TDD stages. Do not assemble an entire working four-agent pipeline just to support a dataset. The current intake test's hardcoded company is a project-owned fixture; it is not a Snorkel sample or a labeled underwriting decision.
@@ -167,7 +258,8 @@ After validating the normal four-stage flow, inject persistent timeouts into the
 Implement and verify tracing as soon as the first two agents are connected. Record the following for each call attempt:
 
 - `case_id`, `run_id`, stage/attempt IDs, and agent name.
-- Actual input and output, referenced records, and state versions.
+- Actual input and output, referenced records, and state versions. Retain PDF artifact hashes and page references rather than embedding binary files in JSONL.
+- Search/read tool inputs, outputs, HTTP outcomes, and durations; include OCR or retrieval usage/cost when those components are used.
 - Start/end timestamps and duration measured with a monotonic clock.
 - Model identifier and provider-reported input/output token usage, with cache-related usage separated when applicable.
 - Success, failure, or validation rejection; error type; and reasons for retries or backward transitions.
@@ -212,8 +304,8 @@ Boundary tests must cover the eventual numeric thresholds, record identity, conf
 Capture test failures, passing results, and integration runs at the stage when they occur. Each stage below follows the TDD cycle described in Section 8. Live model checks supplement deterministic tests and are recorded separately.
 
 1. Commit this commercial scope revision and data contract **before implementing commercial behavior**. The initial setup and personal-auto red tests remain in Git history. Verify deployment prerequisites before live checks.
-2. Write and run intake tests first, implement intake, refactor, and record a standalone live-call check.
-3. Write and run enrichment tests first, implement enrichment independently, refactor, and record its standalone live-call check.
+2. Commit the PDF-flow revision, create a small PDF fixture with independently checked field expectations, and commit failing tests for the revised intake contract. Implement PDF intake in a separate commit, refactor, compare extraction candidates, select/configure the provider, and record a standalone live-call check.
+3. Create synthetic public HTML and private-record fixtures; test search/read tools and enrichment independently before implementation. Add the mock-web container and runner packaging incrementally. Record a standalone enrichment live-call check before connecting agents.
 4. Write a failing two-stage handoff test, then **connect only Intake → Enrichment** and verify the actual handoff.
 5. Write trace-content tests, then **add tracing while only these two stages are connected**. Capture input, output, duration, and usage.
 6. Freeze the fictional commercial policy and expected fixture outcomes, then write risk-factor and score-calculation tests and implement risk scoring independently, and check its live output. Then write the handoff test, connect the stage, and verify the three-stage trace.
@@ -246,10 +338,10 @@ Place staged development evidence in the corresponding sections. Record commit i
 |---|---|
 | Language and environment | Python 3.11, `uv`, committed lockfile |
 | Test and code checks | pytest, Ruff, Pyright; deterministic unit tests in CI |
-| Model integration | Anthropic through Azure AI Foundry; one deployment shared by all four agents |
-| Deployment selection | Required `FOUNDRY_MODEL` setting; record the underlying model/version in run metadata |
-| Model output | Structured output with the small contracts in Section 3; output token limit 512 per call |
-| Data and execution | Local synthetic JSON datasets; sequential CLI execution; no additional API server |
+| Model integration | Intake provider pending PDF comparison; Anthropic through Azure AI Foundry remains the baseline for later reasoning stages |
+| Deployment selection | Provider-specific configuration after selection; retain `FOUNDRY_MODEL` for Foundry stages and record every actual model/version |
+| Model output | Structured contracts in Section 3; size intake output budget for fields and evidence during provider evaluation (512 is not assumed sufficient); later stages start at 512 |
+| Data and execution | PDF intake, synthetic HTML search service, separate private records, sequential CLI; Docker Compose packaging |
 | Trace storage | JSONL events plus a readable per-case terminal summary |
 | Backward transitions | At most 2 per case |
 | Provider calls | At most 3 per stage visit; one validation correction within that limit |
@@ -257,10 +349,10 @@ Place staged development evidence in the corresponding sections. Record commit i
 | Evaluation targets | 15 seconds and USD 0.02 per case; 100-case overnight batch estimate within 8 hours |
 | Development process | TDD with separate test and implementation commits; passing PR checks before merge |
 
-Keep provider configuration and credentials outside source control. Before the first live check, verify the configured deployment, structured-output support, and token accounting. Record the actual model identity and current applicable pricing source/date; do not infer a price from a deployment alias. Use the same model configuration for all three primary demonstrations, and document any later change.
+Keep provider configuration and credentials outside source control. Before the first live check, verify the configured deployment, structured-output support, and token accounting. Record the actual model identity and current applicable pricing source/date; do not infer a price from a deployment alias. Use the same per-stage model configurations for all three primary demonstrations, and document any later change.
 
 Initial setup files include `.gitignore`, `pyproject.toml`, the dependency lockfile, `.env.example` without secrets, and CI configuration. Setup must not pre-implement or connect all four agents. An empty test suite is not evidence of passing agent tests; document any temporary bootstrap CI behavior explicitly.
 
 For each development stage, commit the test first, record its expected failure, then commit the implementation and passing results. Open a PR for the completed stage and merge only after required checks pass. Preserve test/implementation commits using a merge commit rather than squash merging. Record contemporaneous commands and logs alongside commit identifiers.
 
-The design baseline precedes implementation. Results and performance measurements will be added only after the corresponding executions have been performed.
+This revised design precedes PDF intake and search implementation; the earlier structured-input validator remains recorded in history. Results and performance measurements will be added only after the corresponding executions have been performed.

@@ -4,6 +4,12 @@ A commercial insurance underwriting lab with four independently testable LLM age
 
 The standalone commercial intake parser and validator now pass all 33 contract tests. The model boundary uses scripted responses in unit tests; a live provider adapter and pipeline orchestration have not been implemented. See [the project plan](plan.md) for the stage contracts, TDD sequence, and evidence requirements, and [the commercial intake evidence](docs/evidence/intake-commercial/README.md) for the preserved red run and subsequent green run. The earlier personal-auto tests and their original log remain documented as superseded development history.
 
+The next design increment changes intake to PDF extraction and enrichment to
+simulated web search over synthetic HTML, with separate private records.
+[The revised plan](plan.md) defines the user flow, evidence-bearing intake contract,
+and planned Docker Compose services. These are planned, not implemented. Intake
+model selection remains open pending a direct-VLM versus OCR-plus-LLM comparison.
+
 ## Assignment and later benchmarking
 
 The [original assignment](docs/assignment.txt) is preserved verbatim for future reference. The required implementation uses project-owned mock data and demonstrates all four stages on at least three applications, followed by a separate retry-then-escalate failure demonstration.

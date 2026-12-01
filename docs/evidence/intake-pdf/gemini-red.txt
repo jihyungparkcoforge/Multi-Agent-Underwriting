@@ -1,0 +1,294 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.10, pytest-8.4.2, pluggy-1.7.0 -- /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 8 items
+
+tests/test_gemini.py::test_gemini_returns_response_text FAILED           [ 12%]
+tests/test_gemini.py::test_gemini_sends_pdf_bytes_and_document_id FAILED [ 25%]
+tests/test_gemini.py::test_gemini_requests_json_schema FAILED            [ 37%]
+tests/test_gemini.py::test_gemini_records_actual_usage FAILED            [ 50%]
+tests/test_gemini.py::test_gemini_preserves_unknown_usage FAILED         [ 62%]
+tests/test_gemini.py::test_gemini_rejects_incomplete_output[MAX_TOKENS] FAILED [ 75%]
+tests/test_gemini.py::test_gemini_rejects_incomplete_output[SAFETY] FAILED [ 87%]
+tests/test_gemini.py::test_gemini_records_timeout_without_retrying FAILED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_gemini_returns_response_text _______________________
+
+client = <google.genai.client.Client object at 0x10b264810>
+reply = GenerateContentResponse(
+  candidates=[
+    Candidate(
+      content=Content(
+        parts=[
+          Part(
+        ...tentResponseUsageMetadata(
+    candidates_token_count=40,
+    prompt_token_count=100,
+    thoughts_token_count=10
+  )
+)
+
+    @pytest.mark.asyncio
+    async def test_gemini_returns_response_text(client, reply):
+        model = GeminiPdfModel(client)
+        with patch.object(client.aio.models, "generate_content", new=AsyncMock(return_value=reply)):
+>           result = await model.complete([PdfDocument("application", b"pdf-bytes")])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_gemini.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b3ff090>
+documents = [PdfDocument(document_id='application', content=b'pdf-bytes')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+_________________ test_gemini_sends_pdf_bytes_and_document_id __________________
+
+client = <google.genai.client.Client object at 0x10b267910>
+reply = GenerateContentResponse(
+  candidates=[
+    Candidate(
+      content=Content(
+        parts=[
+          Part(
+        ...tentResponseUsageMetadata(
+    candidates_token_count=40,
+    prompt_token_count=100,
+    thoughts_token_count=10
+  )
+)
+
+    @pytest.mark.asyncio
+    async def test_gemini_sends_pdf_bytes_and_document_id(client, reply):
+        model = GeminiPdfModel(client)
+        call = AsyncMock(return_value=reply)
+        with patch.object(client.aio.models, "generate_content", new=call):
+>           await model.complete([PdfDocument("application", b"pdf-bytes")])
+
+tests/test_gemini.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b408a50>
+documents = [PdfDocument(document_id='application', content=b'pdf-bytes')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+_______________________ test_gemini_requests_json_schema _______________________
+
+client = <google.genai.client.Client object at 0x10b39f750>
+reply = GenerateContentResponse(
+  candidates=[
+    Candidate(
+      content=Content(
+        parts=[
+          Part(
+        ...tentResponseUsageMetadata(
+    candidates_token_count=40,
+    prompt_token_count=100,
+    thoughts_token_count=10
+  )
+)
+
+    @pytest.mark.asyncio
+    async def test_gemini_requests_json_schema(client, reply):
+        call = AsyncMock(return_value=reply)
+        with patch.object(client.aio.models, "generate_content", new=call):
+>           await GeminiPdfModel(client).complete([PdfDocument("application", b"pdf")])
+
+tests/test_gemini.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b3ff990>
+documents = [PdfDocument(document_id='application', content=b'pdf')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+_______________________ test_gemini_records_actual_usage _______________________
+
+client = <google.genai.client.Client object at 0x10b388690>
+reply = GenerateContentResponse(
+  candidates=[
+    Candidate(
+      content=Content(
+        parts=[
+          Part(
+        ...tentResponseUsageMetadata(
+    candidates_token_count=40,
+    prompt_token_count=100,
+    thoughts_token_count=10
+  )
+)
+
+    @pytest.mark.asyncio
+    async def test_gemini_records_actual_usage(client, reply):
+        model = GeminiPdfModel(client)
+        with patch.object(client.aio.models, "generate_content", new=AsyncMock(return_value=reply)):
+>           await model.complete([PdfDocument("application", b"pdf")])
+
+tests/test_gemini.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b411e50>
+documents = [PdfDocument(document_id='application', content=b'pdf')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+_____________________ test_gemini_preserves_unknown_usage ______________________
+
+client = <google.genai.client.Client object at 0x10b379a10>
+reply = GenerateContentResponse(
+  candidates=[
+    Candidate(
+      content=Content(
+        parts=[
+          Part(
+            text='{"fields": {}}'
+          ),
+        ]
+      ),
+      finish_reason=<FinishReason.STOP: 'STOP'>
+    ),
+  ]
+)
+
+    @pytest.mark.asyncio
+    async def test_gemini_preserves_unknown_usage(client, reply):
+        reply.usage_metadata = None
+        model = GeminiPdfModel(client)
+        with patch.object(client.aio.models, "generate_content", new=AsyncMock(return_value=reply)):
+>           await model.complete([PdfDocument("application", b"pdf")])
+
+tests/test_gemini.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b40bd50>
+documents = [PdfDocument(document_id='application', content=b'pdf')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+______________ test_gemini_rejects_incomplete_output[MAX_TOKENS] _______________
+
+client = <google.genai.client.Client object at 0x109422ed0>
+reply = GenerateContentResponse(
+  candidates=[
+    Candidate(
+      content=Content(
+        parts=[
+          Part(
+        ...tentResponseUsageMetadata(
+    candidates_token_count=40,
+    prompt_token_count=100,
+    thoughts_token_count=10
+  )
+)
+finish = <FinishReason.MAX_TOKENS: 'MAX_TOKENS'>
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("finish", [types.FinishReason.MAX_TOKENS, types.FinishReason.SAFETY])
+    async def test_gemini_rejects_incomplete_output(client, reply, finish):
+        reply.candidates[0].finish_reason = finish
+        with patch.object(client.aio.models, "generate_content", new=AsyncMock(return_value=reply)):
+            with pytest.raises(ValueError, match="complete"):
+>               await GeminiPdfModel(client).complete([PdfDocument("application", b"pdf")])
+
+tests/test_gemini.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b420190>
+documents = [PdfDocument(document_id='application', content=b'pdf')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+________________ test_gemini_rejects_incomplete_output[SAFETY] _________________
+
+client = <google.genai.client.Client object at 0x10b417f90>
+reply = GenerateContentResponse(
+  candidates=[
+    Candidate(
+      content=Content(
+        parts=[
+          Part(
+        ...tentResponseUsageMetadata(
+    candidates_token_count=40,
+    prompt_token_count=100,
+    thoughts_token_count=10
+  )
+)
+finish = <FinishReason.SAFETY: 'SAFETY'>
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("finish", [types.FinishReason.MAX_TOKENS, types.FinishReason.SAFETY])
+    async def test_gemini_rejects_incomplete_output(client, reply, finish):
+        reply.candidates[0].finish_reason = finish
+        with patch.object(client.aio.models, "generate_content", new=AsyncMock(return_value=reply)):
+            with pytest.raises(ValueError, match="complete"):
+>               await GeminiPdfModel(client).complete([PdfDocument("application", b"pdf")])
+
+tests/test_gemini.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b41e610>
+documents = [PdfDocument(document_id='application', content=b'pdf')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+_________________ test_gemini_records_timeout_without_retrying _________________
+
+client = <google.genai.client.Client object at 0x10b4204d0>
+
+    @pytest.mark.asyncio
+    async def test_gemini_records_timeout_without_retrying(client):
+        model = GeminiPdfModel(client)
+        call = AsyncMock(side_effect=TimeoutError("simulated"))
+        with patch.object(client.aio.models, "generate_content", new=call):
+            with pytest.raises(TimeoutError):
+>               await model.complete([PdfDocument("application", b"pdf")])
+
+tests/test_gemini.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <underwriting.gemini.GeminiPdfModel object at 0x10b473bd0>
+documents = [PdfDocument(document_id='application', content=b'pdf')]
+
+    async def complete(self, documents: Sequence[PdfDocument]) -> str:
+>       raise NotImplementedError("Gemini adapter is not implemented")
+E       NotImplementedError: Gemini adapter is not implemented
+
+src/underwriting/gemini.py:26: NotImplementedError
+=========================== short test summary info ============================
+FAILED tests/test_gemini.py::test_gemini_returns_response_text - NotImplement...
+FAILED tests/test_gemini.py::test_gemini_sends_pdf_bytes_and_document_id - No...
+FAILED tests/test_gemini.py::test_gemini_requests_json_schema - NotImplemente...
+FAILED tests/test_gemini.py::test_gemini_records_actual_usage - NotImplemente...
+FAILED tests/test_gemini.py::test_gemini_preserves_unknown_usage - NotImpleme...
+FAILED tests/test_gemini.py::test_gemini_rejects_incomplete_output[MAX_TOKENS]
+FAILED tests/test_gemini.py::test_gemini_rejects_incomplete_output[SAFETY] - ...
+FAILED tests/test_gemini.py::test_gemini_records_timeout_without_retrying - N...
+============================== 8 failed in 0.50s ===============================

@@ -83,6 +83,8 @@ async def pdf_intake_agent(
 def _validate_documents(documents: Sequence[PdfDocument]) -> dict[str, int]:
     if not documents:
         raise PdfInputError("At least one document is required")
+    if sum(len(document.content) for document in documents) > 10 * 1024 * 1024:
+        raise PdfInputError("Submitted PDFs exceed the 10 MiB size limit")
     page_counts: dict[str, int] = {}
     for document in documents:
         if not document.document_id.strip() or document.document_id in page_counts:
@@ -95,6 +97,10 @@ def _validate_documents(documents: Sequence[PdfDocument]) -> dict[str, int]:
             if count < 1:
                 raise PdfInputError("document must contain at least one page")
             page_counts[document.document_id] = count
+            if sum(page_counts.values()) > 10:
+                raise PdfInputError("Submitted PDFs exceed the 10 page limit")
+        except PdfInputError:
+            raise
         except (PyPdfError, ValueError, OSError) as error:
             raise PdfInputError("Unreadable PDF document") from error
     return page_counts

@@ -50,3 +50,14 @@ instructions, and output schema; it reads expected fields only after inference.
 Credentials are not printed or saved. Local output lives in ignored `artifacts/`.
 A sandbox DNS failure preceded the successful network-enabled run and is not
 counted as provider usage. Enrichment remains unconnected.
+
+## Submission limits and final checks
+
+`18729af` records three failing size/page-limit cases and the passing encrypted-PDF
+case before the limit implementation. Submissions now allow at most 10 MiB and
+10 pages in total. Encrypted documents are rejected; provider calls do not occur
+for invalid input. The final run records **105 passing tests** (`final-green.txt`),
+with Ruff lint/format checks and Pyright passing. All 13 live quotes were checked
+against the PDF text with whitespace normalization. Scanned and conflicting PDF
+live checks remain future validation; neither broad accuracy nor OCR superiority
+has been established.

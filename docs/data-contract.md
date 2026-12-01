@@ -1,7 +1,7 @@
 # Commercial Application Data Contract
 
 Status: PDF extraction target schema. The structured-input intake validator is
-implemented; the revised PDF contract in plan.md is not yet implemented.
+implemented; the revised PDF contract has standalone validation and a Gemini smoke check.
 Application JSON fixtures remain authoring specifications, not runtime PDF intake
 inputs. A separate future adapter will handle benchmark JSON.
 

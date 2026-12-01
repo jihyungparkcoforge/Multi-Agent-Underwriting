@@ -2,7 +2,7 @@
 
 Date: 2026-12-01
 
-Status: PDF intake and simulated web enrichment design revision. The structured-input intake validator was implemented in `acc5667`; PDF intake, provider integration, search services, and orchestration are not yet implemented. This revision precedes their implementation. The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt). Personal-auto policy rules are superseded. The six-factor policy is specified below as `commercial-gl-v1`, before risk-stage implementation. It is independent of Snorkel rules.
+Status: PDF intake and simulated web enrichment design revision. The structured-input intake validator was implemented in `acc5667`; PDF intake validation and Gemini integration now have standalone unit and live smoke evidence; search services and orchestration are not yet implemented. This revision precedes their implementation. The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt). Personal-auto policy rules are superseded. The six-factor policy is specified below as `commercial-gl-v1`, before risk-stage implementation. It is independent of Snorkel rules.
 
 ## 1. Purpose and Scope
 
@@ -60,7 +60,7 @@ this contract; preserve prior red and green logs.
 - Input: one English application PDF, with optional supporting PDFs. Start with
   short text PDFs and scanned pages; handwriting and severely degraded scans are
   outside the initial acceptance set. Validate file type, readability, encryption,
-  and configured size/page limits before a model call. Set exact limits in tests.
+  and configured size/page limits before a model call. Tests enforce 10 MiB and 10 pages across the entire submission.
 - Code assigns document IDs and page numbers. The provider boundary receives the
   PDFs or rendered page images and a fixed extraction schema. Never pass the
   synthetic fixture's source JSON as hidden model input.
@@ -91,7 +91,7 @@ this contract; preserve prior red and green logs.
 
 Keep the intake provider replaceable. Compare direct multimodal PDF extraction
 with specialist OCR followed by an LLM using the same documents and output
-contract. No winner or specific intake model has been selected. Measure exact
+contract. Gemini 4 Neon is the selected first implementation candidate. A single development PDF passed its live smoke check; no comparative winner has been established. Measure exact
 field accuracy, missing-value handling, conflicts, evidence accuracy, total
 latency, and full cost (including OCR), with model/version and settings recorded.
 Use development fixtures for selection and separate held-out variations for the
@@ -338,7 +338,7 @@ Place staged development evidence in the corresponding sections. Record commit i
 |---|---|
 | Language and environment | Python 3.11, `uv`, committed lockfile |
 | Test and code checks | pytest, Ruff, Pyright; deterministic unit tests in CI |
-| Model integration | Intake provider pending PDF comparison; Anthropic through Azure AI Foundry remains the baseline for later reasoning stages |
+| Model integration | Intake uses Gemini 4 Neon pending comparative evaluation; Anthropic through Azure AI Foundry remains the baseline for later reasoning stages |
 | Deployment selection | Provider-specific configuration after selection; retain `FOUNDRY_MODEL` for Foundry stages and record every actual model/version |
 | Model output | Structured contracts in Section 3; size intake output budget for fields and evidence during provider evaluation (512 is not assumed sufficient); later stages start at 512 |
 | Data and execution | PDF intake, synthetic HTML search service, separate private records, sequential CLI; Docker Compose packaging |

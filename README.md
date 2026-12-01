@@ -2,13 +2,26 @@
 
 A commercial insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The project uses its own synthetic business applications, local enrichment records, and fictional underwriting rules. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling. Premium pricing and binding coverage are outside scope.
 
-The standalone commercial intake parser and validator now pass all 33 contract tests. The model boundary uses scripted responses in unit tests; a live provider adapter and pipeline orchestration have not been implemented. See [the project plan](plan.md) for the stage contracts, TDD sequence, and evidence requirements, and [the commercial intake evidence](docs/evidence/intake-commercial/README.md) for the preserved red run and subsequent green run. The earlier personal-auto tests and their original log remain documented as superseded development history.
+Standalone PDF intake now validates documents and evidence-linked extraction
+through a Gemini adapter. All 105 unit tests pass, and one synthetic PDF live
+check returned 13/13 matching fields. This is a development smoke check, not a
+benchmark or a completed pipeline. See [PDF intake evidence](docs/evidence/intake-pdf/README.md).
 
-The next design increment changes intake to PDF extraction and enrichment to
-simulated web search over synthetic HTML, with separate private records.
-[The revised plan](plan.md) defines the user flow, evidence-bearing intake contract,
-and planned Docker Compose services. The first PDF contract increment now has a [red-stage test record](docs/evidence/intake-pdf/README.md): 60 expected failures alongside 33 passing legacy tests. PDF behavior and services remain unimplemented. Intake
-model selection remains open pending a direct-VLM versus OCR-plus-LLM comparison.
+PDF submissions are limited to 10 MiB and 10 pages in total; encrypted or unreadable
+PDFs are rejected before calling the model. Set `GEMINI_API_KEY` in the ignored
+`.env`; `GEMINI_MODEL` defaults to `gemini-4-neon`. Run the standalone check:
+
+```bash
+PYTHONPATH=src uv run --locked --env-file .env python scripts/check_pdf_intake.py
+```
+
+The script sends the committed synthetic PDF, records usage and elapsed provider
+time, and writes results under ignored `artifacts/intake/`. It does not send
+expected answers. Provider errors are recorded without credential-bearing details.
+
+The [plan](plan.md) defines the planned simulated HTML search, private-record
+lookup, bounded rework, and Docker Compose packaging; these are not implemented.
+Older structured-input intake tests and red/green logs remain historical evidence.
 
 ## Assignment and later benchmarking
 

@@ -1,0 +1,23 @@
+import pytest
+
+from underwriting.foundry import reasoning_model
+
+
+@pytest.fixture
+def deployment(monkeypatch):
+    # Dummy deployment settings exercise client construction without making API calls.
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_RESOURCE", "test-insurer")
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_API_KEY", "unit-test-key")
+    monkeypatch.setenv("FOUNDRY_MODEL", "underwriting-claude")
+
+
+@pytest.mark.asyncio
+async def test_reasoning_model_uses_configured_foundry_deployment(deployment):
+    async with reasoning_model() as model:
+        assert model.model == "underwriting-claude"
+
+
+@pytest.mark.asyncio
+async def test_reasoning_model_targets_foundry_resource(deployment):
+    async with reasoning_model() as model:
+        assert model.async_client.base_url.host == "test-insurer.services.ai.azure.com"

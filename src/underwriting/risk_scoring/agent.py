@@ -41,11 +41,10 @@ async def risk_scoring_agent(
     points = factor_points(record, company_id, as_of)
     case = {"application_date": as_of.isoformat(), "evidence": record.model_dump(mode="json")}
     policy = active_policy()
-    rules = {clause_id(metric): rule for metric, rule in policy["metrics"].items()}
     scoring_policy = {
         "version": policy["version"],
         "claim_window_years": policy["claim_window_years"],
-        "rules": rules,
+        "rules": policy["metrics"],
     }
     reply = await model.ainvoke(
         [
@@ -64,5 +63,5 @@ async def risk_scoring_agent(
         **assessment.model_dump(),
         score=sum(points.values()),
         source_id=record.source_id,
-        reviewed_clauses=list(rules),
+        reviewed_clauses=[clause_id(metric) for metric in policy["metrics"]],
     )

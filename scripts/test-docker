@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+
+if ! docker info >/dev/null 2>&1; then
+    docker desktop start
+fi
+
+# Each invocation owns its network and gets an ephemeral host port.
+export MOCK_WEB_PORT=0
+project="underwriting-tests-$$"
+compose() {
+    docker compose -p "$project" -f compose.yaml -f compose.test.yaml "$@"
+}
+trap 'compose down --remove-orphans' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+compose up --wait mock-web
+compose run --rm --no-deps --build tests

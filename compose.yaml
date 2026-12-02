@@ -1,0 +1,51 @@
+services:
+  public-site:
+    image: nginx:stable-alpine
+    volumes:
+      - ./data/web/public:/usr/share/nginx/html/public:ro
+      - ./data/web/site.css:/usr/share/nginx/html/site.css:ro
+
+  company-site:
+    image: nginx:stable-alpine
+    volumes:
+      - ./data/web/company:/usr/share/nginx/html/company:ro
+      - ./data/web/site.css:/usr/share/nginx/html/site.css:ro
+
+  mock-web:
+    build:
+      context: .
+      target: mock-search
+    environment:
+      PUBLIC_ORIGIN: http://public-site/public
+      COMPANY_ORIGIN: http://company-site/company
+    volumes:
+      - ./data/web:/publications:ro
+    ports:
+      - "127.0.0.1:${MOCK_WEB_PORT:-8080}:8080"
+    depends_on:
+      - public-site
+      - company-site
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8080/search?q=registration')"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  underwriting:
+    build: .
+    depends_on:
+      mock-web:
+        condition: service_healthy
+    environment:
+      MOCK_WEB_URL: http://mock-web:8080
+      ANTHROPIC_FOUNDRY_RESOURCE: ${ANTHROPIC_FOUNDRY_RESOURCE:-}
+      ANTHROPIC_FOUNDRY_API_KEY: ${ANTHROPIC_FOUNDRY_API_KEY:-}
+      FOUNDRY_MODEL: ${FOUNDRY_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-multi-agent-underwriting}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-neon}
+    volumes:
+      - ./artifacts:/app/artifacts

@@ -29,6 +29,21 @@ The [original assignment](docs/assignment.txt) is preserved verbatim for future 
 
 Snorkel UNDERWRITE is reserved for a later comparison in the ignored `bench/` directory. Its tasks and labels do not define the assignment's business policy or agent contracts. Before that experiment, verify access to the original tools, guidelines, and evaluation protocol. Do not describe an adapted experiment as a reproduction of the published benchmark.
 
+## Standalone policy enrichment
+
+Run the missing-inspection-record case with the configured Gemini API key:
+
+```bash
+PYTHONPATH=src uv run --locked --env-file .env python scripts/check_policy_enrichment.py
+```
+
+The run embeds the insurer's evidence requirements in `data/policy/commercial-gl-v1.json`
+once and keeps the index in memory. The enrichment agent queries the index through
+`search_policy`. It returns an inspection status, a retrieved clause citation and
+a reason. Missing inspection records require an unknown status. The shared Gemini
+chat client performs the reasoning step; `GEMINI_EMBEDDING_MODEL` selects the remote
+embedding deployment used for policy passages and search queries.
+
 ## Development environment
 
 Use Python 3.11 and uv. CI uses uv 0.6.14, matching the initial lockfile-generation environment.

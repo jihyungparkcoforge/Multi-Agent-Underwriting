@@ -78,3 +78,12 @@ async def test_enrichment_marks_missing_inspection_record_unknown(search):
 async def test_enrichment_rejects_absence_claim_without_evidence(search):
     with pytest.raises(ValueError, match="inspection evidence"):
         await enrichment.review_inspections(None, model=model_reviewing("absent"), search=search)
+
+
+@pytest.mark.asyncio
+async def test_enrichment_rejects_citation_without_searching_policy(search):
+    model = model_reviewing("unknown")
+    model.responses = model.responses[1:]
+
+    with pytest.raises(ValueError, match="retrieved inspection policy clause"):
+        await enrichment.review_inspections(None, model=model, search=search)

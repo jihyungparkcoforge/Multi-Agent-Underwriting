@@ -1,5 +1,6 @@
 """Standalone enrichment evidence selection before connecting intake."""
 
+import httpx
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
@@ -82,6 +83,7 @@ def registry_research_model():
     )
 
 
+@pytest.mark.slow
 @pytest.mark.asyncio
 async def test_enrichment_agent_returns_only_applicants_registry_record_for_same_name_businesses(
     registry_research_model,
@@ -96,3 +98,48 @@ async def test_enrichment_agent_returns_only_applicants_registry_record_for_same
     assert [record.source_id for record in result.registry_records] == [
         "registry-ny-example-office-services"
     ]
+
+
+@pytest.fixture
+def registry_transport():
+    # Serve two same-name registrations in memory so the agent must select by jurisdiction.
+    states = {
+        "registry-nj-example-office-services": "New Jersey",
+        "registry-ny-example-office-services": "New York",
+    }
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/search":
+            return httpx.Response(
+                200,
+                json=[
+                    {"source_id": key, "publisher": "public", "url": f"https://registry.test/{key}"}
+                    for key in states
+                ],
+            )
+        key = request.url.path.lstrip("/")
+        return httpx.Response(
+            200,
+            text=f"""<main><dl>
+            <dt>Record number</dt><dd>{key}</dd>
+            <dt>Registered name</dt><dd>{APPLICANT.company_name}</dd>
+            <dt>Jurisdiction</dt><dd>{states[key]}</dd></dl></main>""",
+        )
+
+    return httpx.MockTransport(respond)
+
+
+@pytest.mark.asyncio
+async def test_enrichment_agent_same_name_registrations_keeps_matching_state(
+    registry_research_model, registry_transport
+):
+    result = await enrichment.enrichment_agent(
+        APPLICANT,
+        model=registry_research_model,
+        web_base_url="https://search.test",
+        transport=registry_transport,
+    )
+
+    assert result.registry_records == (
+        SourceRecord("registry-ny-example-office-services", APPLICANT),
+    )

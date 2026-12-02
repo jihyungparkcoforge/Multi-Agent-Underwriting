@@ -37,3 +37,24 @@ def test_case_evidence_matches_hand_calculated_score_and_decision(case):
     )
 
     assert (score, required_decision(facts)) == (case["score"], case["decision"])
+
+
+@pytest.mark.slow
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", CASES, ids=[c["company_id"] for c in CASES])
+async def test_registry_page_identifies_company_in_application(case, mock_web_url):
+    from httpx import AsyncClient
+
+    from underwriting.enrichment.web_research import build_research_tools
+
+    applications = json.loads((ROOT / "data/applications.json").read_text())
+    records = json.loads((ROOT / "data/enrichment.json").read_text())
+    applicant = next(row for row in applications if row["company_id"] == case["company_id"])
+    record = next(row for row in records if row["company_id"] == case["company_id"])
+
+    async with AsyncClient(base_url=mock_web_url) as client:
+        search, read = build_research_tools(client)
+        await search.ainvoke({"query": applicant["company_name"]})
+        page = await read.ainvoke({"source_id": record["registry_source_id"]})
+
+    assert f"Registered name {applicant['company_name']}" in page

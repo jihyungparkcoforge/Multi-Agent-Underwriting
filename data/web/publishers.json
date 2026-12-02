@@ -1,0 +1,112 @@
+[
+  {
+    "company_name": "Example Office Services",
+    "state": "New York",
+    "city": "Albany",
+    "registry_id": "registry-ny-example-office-services",
+    "website_id": "example-office-services-website",
+    "record_number": "NY-2018-04192",
+    "registered": "December 1, 2018",
+    "services": "Remote administrative services only; no manufacturing or construction.",
+    "details": "We confirm bookings, follow up on cancellations, and send your office a list of changes before the next workday."
+  },
+  {
+    "company_name": "Example Repair Shop",
+    "state": "New York",
+    "city": "Rochester",
+    "registry_id": "registry-ny-example-repair-shop",
+    "website_id": "example-repair-shop-website",
+    "record_number": "NY-2023-04101",
+    "registered": "December 1, 2023",
+    "services": "Repairs household appliances in its workshop; no manufacturing or construction.",
+    "details": "Customers bring appliances to the service counter for diagnosis, repair estimates and collection."
+  },
+  {
+    "company_name": "Example Roofing",
+    "state": "New York",
+    "city": "Syracuse",
+    "registry_id": "registry-ny-example-roofing",
+    "website_id": "example-roofing-website",
+    "record_number": "NY-2018-04102",
+    "registered": "December 1, 2018",
+    "services": "Installs and replaces roofs for commercial customers.",
+    "details": "Our crews survey commercial roofs and coordinate material deliveries with building managers."
+  },
+  {
+    "company_name": "Juniper Stationery",
+    "state": "Oregon",
+    "city": "Portland",
+    "registry_id": "registry-or-juniper-stationery",
+    "website_id": "juniper-stationery-website",
+    "record_number": "OR-2017-04103",
+    "registered": "December 1, 2017",
+    "services": "Sells stationery and art supplies at a neighborhood storefront.",
+    "details": "The store carries loose sheets, bound notebooks and materials for printmaking."
+  },
+  {
+    "company_name": "Cedar Cycle Repair",
+    "state": "Vermont",
+    "city": "Burlington",
+    "registry_id": "registry-vt-cedar-cycle-repair",
+    "website_id": "cedar-cycle-repair-website",
+    "record_number": "VT-2023-04104",
+    "registered": "December 1, 2023",
+    "services": "Repairs bicycles and replaces worn drivetrain components.",
+    "details": "Bring a bicycle to the workshop for a fit check and a written service estimate."
+  },
+  {
+    "company_name": "Lakefront Records",
+    "state": "Illinois",
+    "city": "Chicago",
+    "registry_id": "registry-il-lakefront-records",
+    "website_id": "lakefront-records-website",
+    "record_number": "IL-2025-04105",
+    "registered": "December 1, 2025",
+    "services": "Digitizes business records and indexes archived documents.",
+    "details": "Clients receive indexed digital files and a document inventory after each collection."
+  },
+  {
+    "company_name": "Harbor Bookshop",
+    "state": "Maine",
+    "city": "Portland",
+    "registry_id": "registry-me-harbor-bookshop",
+    "website_id": "harbor-bookshop-website",
+    "record_number": "ME-2017-04106",
+    "registered": "December 1, 2017",
+    "services": "Sells books and operates a special-order counter for local schools.",
+    "details": "Teachers can reserve class sets for pickup at the special-order desk."
+  },
+  {
+    "company_name": "Mesa Fabrication",
+    "state": "Arizona",
+    "city": "Mesa",
+    "registry_id": "registry-az-mesa-fabrication",
+    "website_id": "mesa-fabrication-website",
+    "record_number": "AZ-2017-04107",
+    "registered": "December 1, 2017",
+    "services": "Manufactures metal display frames to order for regional retailers.",
+    "details": "Production includes cutting, forming and assembling frame components at our shop."
+  },
+  {
+    "company_name": "Cascade Outfitters",
+    "state": "Washington",
+    "city": "Tacoma",
+    "registry_id": "registry-wa-cascade-outfitters",
+    "website_id": "cascade-outfitters-website",
+    "record_number": "WA-2017-04108",
+    "registered": "December 1, 2017",
+    "services": "Sells outdoor equipment and manufactures custom aluminum pack frames.",
+    "details": "Our showroom stocks finished packs alongside frames produced in the on-site workshop."
+  },
+  {
+    "company_name": "Delta Translation",
+    "state": "Louisiana",
+    "city": "Lafayette",
+    "registry_id": "registry-la-delta-translation",
+    "website_id": "delta-translation-website",
+    "record_number": "LA-2017-04109",
+    "registered": "December 1, 2017",
+    "services": "Translates technical manuals and provides interpreting services.",
+    "details": "Project managers assign translators by subject area and coordinate client terminology reviews."
+  }
+]

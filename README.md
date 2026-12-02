@@ -57,6 +57,16 @@ and `FOUNDRY_MODEL` in the local `.env`. From the project root, run:
 docker compose up --build --exit-code-from underwriting
 ```
 
+The default case is A. Select another committed PDF by filename, for example:
+
+```bash
+APPLICATION_PDF=example-repair-shop.pdf docker compose up --build --exit-code-from underwriting
+```
+
+The [evaluation case inventory](evaluation/README.md) covers ten synthetic businesses.
+Docker renders each business's registry entry and company page from shared layouts and
+public profile data. Private claims, financials, and expected outcomes stay outside the search index.
+
 Gemini extracts the application PDF. LangGraph passes the validated company name and
 state to Foundry for registry research. Enrichment selects the dated private record
 for the matched registry ID. Scoring checks the model-selected risk factors against that

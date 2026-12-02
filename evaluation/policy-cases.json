@@ -38,6 +38,90 @@
       "score": 0,
       "decision": "deny",
       "exclusion": "roofing"
+    },
+    {
+      "company_id": "D",
+      "factor_points": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0,
+      "decision": "approve"
+    },
+    {
+      "company_id": "E",
+      "factor_points": [
+        5,
+        10,
+        5,
+        5,
+        10
+      ],
+      "score": 35,
+      "decision": "escalate"
+    },
+    {
+      "company_id": "G",
+      "factor_points": [
+        10,
+        0,
+        0,
+        10,
+        10
+      ],
+      "score": 30,
+      "decision": "escalate"
+    },
+    {
+      "company_id": "H",
+      "factor_points": [
+        0,
+        10,
+        5,
+        5,
+        0
+      ],
+      "score": 20,
+      "decision": "approve"
+    },
+    {
+      "company_id": "I",
+      "factor_points": [
+        0,
+        0,
+        0,
+        5,
+        0
+      ],
+      "score": 5,
+      "decision": "deny"
+    },
+    {
+      "company_id": "J",
+      "factor_points": [
+        0,
+        0,
+        0,
+        15,
+        0
+      ],
+      "score": 15,
+      "decision": "deny"
+    },
+    {
+      "company_id": "K",
+      "factor_points": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0,
+      "decision": "escalate"
     }
   ],
   "failure_case": {

@@ -1,15 +1,13 @@
 services:
   public-site:
-    image: nginx:stable-alpine
-    volumes:
-      - ./data/web/public:/usr/share/nginx/html/public:ro
-      - ./data/web/site.css:/usr/share/nginx/html/site.css:ro
+    build:
+      context: .
+      target: public-site
 
   company-site:
-    image: nginx:stable-alpine
-    volumes:
-      - ./data/web/company:/usr/share/nginx/html/company:ro
-      - ./data/web/site.css:/usr/share/nginx/html/site.css:ro
+    build:
+      context: .
+      target: company-site
 
   mock-web:
     build:
@@ -18,8 +16,6 @@ services:
     environment:
       PUBLIC_ORIGIN: http://public-site/public
       COMPANY_ORIGIN: http://company-site/company
-    volumes:
-      - ./data/web:/publications:ro
     ports:
       - "127.0.0.1:${MOCK_WEB_PORT:-8080}:8080"
     depends_on:
@@ -37,6 +33,7 @@ services:
       mock-web:
         condition: service_healthy
     environment:
+      APPLICATION_PDF: ${APPLICATION_PDF:-office-services.pdf}
       MOCK_WEB_URL: http://mock-web:8080
       ANTHROPIC_FOUNDRY_RESOURCE: ${ANTHROPIC_FOUNDRY_RESOURCE:-}
       ANTHROPIC_FOUNDRY_API_KEY: ${ANTHROPIC_FOUNDRY_API_KEY:-}

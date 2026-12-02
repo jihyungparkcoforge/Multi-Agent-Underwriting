@@ -1,7 +1,9 @@
 [
   {
     "company_id": "A",
-    "activity_codes": ["office_services"],
+    "activity_codes": [
+      "office_services"
+    ],
     "registry_source_id": "registry-ny-example-office-services",
     "record_version": 1,
     "source_id": "local-mock-A",
@@ -26,7 +28,9 @@
   },
   {
     "company_id": "B",
-    "activity_codes": ["repair"],
+    "activity_codes": [
+      "repair"
+    ],
     "registry_source_id": "registry-ny-example-repair-shop",
     "record_version": 1,
     "source_id": "local-mock-B",
@@ -59,7 +63,9 @@
   },
   {
     "company_id": "C",
-    "activity_codes": ["roofing"],
+    "activity_codes": [
+      "roofing"
+    ],
     "registry_source_id": "registry-ny-example-roofing",
     "record_version": 1,
     "source_id": "local-mock-C",
@@ -74,6 +80,212 @@
       "fiscal_year_start": "2025-01-01",
       "fiscal_year_end": "2025-12-31",
       "annual_revenue": 750000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "D",
+    "activity_codes": [
+      "retail"
+    ],
+    "registry_source_id": "registry-or-juniper-stationery",
+    "record_version": 1,
+    "source_id": "local-mock-D",
+    "observed_on": "2026-12-01",
+    "established_date": "2017-12-01",
+    "business_activity": "Sells stationery and art supplies at a neighborhood storefront.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 4000000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "E",
+    "activity_codes": [
+      "repair"
+    ],
+    "registry_source_id": "registry-vt-cedar-cycle-repair",
+    "record_version": 1,
+    "source_id": "local-mock-E",
+    "observed_on": "2026-12-01",
+    "established_date": "2023-12-01",
+    "business_activity": "Repairs bicycles and replaces worn drivetrain components.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "E-1",
+          "occurred_on": "2025-09-01",
+          "claim_type": "general liability",
+          "paid_amount": 7000,
+          "outstanding_reserve": 0
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 5000000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "absent",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "G",
+    "activity_codes": [
+      "office_services"
+    ],
+    "registry_source_id": "registry-il-lakefront-records",
+    "record_version": 1,
+    "source_id": "local-mock-G",
+    "observed_on": "2026-12-01",
+    "established_date": "2025-12-01",
+    "business_activity": "Digitizes business records and indexes archived documents.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 8000000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "absent",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "H",
+    "activity_codes": [
+      "retail"
+    ],
+    "registry_source_id": "registry-me-harbor-bookshop",
+    "record_version": 1,
+    "source_id": "local-mock-H",
+    "observed_on": "2026-12-01",
+    "established_date": "2017-12-01",
+    "business_activity": "Sells books and operates a special-order counter for local schools.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "H-1",
+          "occurred_on": "2025-09-01",
+          "claim_type": "general liability",
+          "paid_amount": 5000,
+          "outstanding_reserve": 0
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 5000000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "I",
+    "activity_codes": [
+      "manufacturing"
+    ],
+    "registry_source_id": "registry-az-mesa-fabrication",
+    "record_version": 1,
+    "source_id": "local-mock-I",
+    "observed_on": "2026-12-01",
+    "established_date": "2017-12-01",
+    "business_activity": "Manufactures metal display frames to order for regional retailers.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 5000000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "J",
+    "activity_codes": [
+      "retail",
+      "manufacturing"
+    ],
+    "registry_source_id": "registry-wa-cascade-outfitters",
+    "record_version": 1,
+    "source_id": "local-mock-J",
+    "observed_on": "2026-12-01",
+    "established_date": "2017-12-01",
+    "business_activity": "Sells outdoor equipment and manufactures custom aluminum pack frames.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 19000000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "K",
+    "activity_codes": [
+      "translation"
+    ],
+    "registry_source_id": "registry-la-delta-translation",
+    "record_version": 1,
+    "source_id": "local-mock-K",
+    "observed_on": "2026-12-01",
+    "established_date": "2017-12-01",
+    "business_activity": "Translates technical manuals and provides interpreting services.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 620000,
       "currency": "USD"
     },
     "safety_controls": {

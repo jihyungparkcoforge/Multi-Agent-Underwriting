@@ -25,7 +25,10 @@ from underwriting.workflow import run_recommendation_workflow, run_scoring_workf
 
 async def main(include_recommendation: bool) -> None:
     root = Path(__file__).resolve().parents[1]
-    document = PdfDocument("application", (root / "data/pdf/office-services.pdf").read_bytes())
+    filename = os.environ.get("APPLICATION_PDF", "office-services.pdf")
+    if Path(filename).name != filename or not filename.endswith(".pdf"):
+        raise ValueError("APPLICATION_PDF must name a PDF in data/pdf")
+    document = PdfDocument("application", (root / "data/pdf" / filename).read_bytes())
     run = CaseRun()
     gemini = create_chat_model()
     try:

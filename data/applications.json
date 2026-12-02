@@ -10,7 +10,8 @@
     "building_construction": "Non-combustible",
     "state": "New York",
     "lob": "general liability",
-    "task": "appetite_check"
+    "task": "appetite_check",
+    "pdf_filename": "office-services.pdf"
   },
   {
     "company_id": "B",
@@ -23,7 +24,8 @@
     "building_construction": "Non-combustible",
     "state": "New York",
     "lob": "general liability",
-    "task": "appetite_check"
+    "task": "appetite_check",
+    "pdf_filename": "example-repair-shop.pdf"
   },
   {
     "company_id": "C",
@@ -36,6 +38,105 @@
     "building_construction": "Non-combustible",
     "state": "New York",
     "lob": "general liability",
-    "task": "appetite_check"
+    "task": "appetite_check",
+    "pdf_filename": "example-roofing.pdf"
+  },
+  {
+    "company_id": "D",
+    "company_name": "Juniper Stationery",
+    "company_description": "Sells stationery and art supplies at a neighborhood storefront.",
+    "annual_revenue": 4000000,
+    "number_of_employees": 12,
+    "total_payroll": 620000,
+    "number_of_vehicles": 1,
+    "building_construction": "Non-combustible",
+    "state": "Oregon",
+    "lob": "general liability",
+    "task": "appetite_check",
+    "pdf_filename": "juniper-stationery.pdf"
+  },
+  {
+    "company_id": "E",
+    "company_name": "Cedar Cycle Repair",
+    "company_description": "Repairs bicycles and replaces worn drivetrain components.",
+    "annual_revenue": 5000000,
+    "number_of_employees": 17,
+    "total_payroll": 980000,
+    "number_of_vehicles": 2,
+    "building_construction": "Non-combustible",
+    "state": "Vermont",
+    "lob": "general liability",
+    "task": "appetite_check",
+    "pdf_filename": "cedar-cycle-repair.pdf"
+  },
+  {
+    "company_id": "G",
+    "company_name": "Lakefront Records",
+    "company_description": "Digitizes business records and indexes archived documents.",
+    "annual_revenue": 8000000,
+    "number_of_employees": 34,
+    "total_payroll": 2300000,
+    "number_of_vehicles": 3,
+    "building_construction": "Non-combustible",
+    "state": "Illinois",
+    "lob": "general liability",
+    "task": "appetite_check",
+    "pdf_filename": "lakefront-records.pdf"
+  },
+  {
+    "company_id": "H",
+    "company_name": "Harbor Bookshop",
+    "company_description": "Sells books and operates a special-order counter for local schools.",
+    "annual_revenue": 5000000,
+    "number_of_employees": 19,
+    "total_payroll": 850000,
+    "number_of_vehicles": 1,
+    "building_construction": "Non-combustible",
+    "state": "Maine",
+    "lob": "general liability",
+    "task": "appetite_check",
+    "pdf_filename": "harbor-bookshop.pdf"
+  },
+  {
+    "company_id": "I",
+    "company_name": "Mesa Fabrication",
+    "company_description": "Manufactures metal display frames to order for regional retailers.",
+    "annual_revenue": 5000000,
+    "number_of_employees": 27,
+    "total_payroll": 1840000,
+    "number_of_vehicles": 4,
+    "building_construction": "Non-combustible",
+    "state": "Arizona",
+    "lob": "general liability",
+    "task": "appetite_check",
+    "pdf_filename": "mesa-fabrication.pdf"
+  },
+  {
+    "company_id": "J",
+    "company_name": "Cascade Outfitters",
+    "company_description": "Sells outdoor equipment and manufactures custom aluminum pack frames.",
+    "annual_revenue": 19000000,
+    "number_of_employees": 65,
+    "total_payroll": 4100000,
+    "number_of_vehicles": 6,
+    "building_construction": "Non-combustible",
+    "state": "Washington",
+    "lob": "general liability",
+    "task": "appetite_check",
+    "pdf_filename": "cascade-outfitters.pdf"
+  },
+  {
+    "company_id": "K",
+    "company_name": "Delta Translation",
+    "company_description": "Translates technical manuals and provides interpreting services.",
+    "annual_revenue": 620000,
+    "number_of_employees": 5,
+    "total_payroll": 320000,
+    "number_of_vehicles": 0,
+    "building_construction": "Non-combustible",
+    "state": "Louisiana",
+    "lob": "general liability",
+    "task": "appetite_check",
+    "pdf_filename": "delta-translation.pdf"
   }
 ]

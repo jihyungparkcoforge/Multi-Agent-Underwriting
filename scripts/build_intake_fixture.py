@@ -1,6 +1,8 @@
 """Rebuild the synthetic PDF fixture with reportlab 4.3.0 (authoring only)."""
 
+import json
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -8,24 +10,29 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "data/pdf/office-services.pdf"
 
 
-def main() -> None:
+def build(application: dict) -> None:
     styles = getSampleStyleSheet()
     rows = [
-        ("Company name", "Example Office Services"),
-        ("State", "New York"),
-        ("Requested coverage", "general liability"),
-        ("Annual revenue", "USD 750,000.00"),
-        ("Net income", "USD 90,000.00"),
-        ("Fiscal year start", "2025-01-01"),
-        ("Fiscal year end", "2025-12-31"),
-        ("Employees", "6"),
-        ("Annual payroll", "USD 300,000.00"),
-        ("Vehicles", "0"),
-        ("Building construction", "Non-combustible"),
+        ("Company name", application["company_name"]),
+        ("State", application["state"]),
+        ("Requested coverage", application["lob"]),
+        ("Annual revenue", f"USD {application['annual_revenue']:,.2f}"),
     ]
+    if application["company_id"] == "A":
+        # Preserve the original development PDF, including its unused net income field.
+        rows.append(("Net income", "USD 90,000.00"))
+    rows.extend(
+        [
+            ("Fiscal year start", "2025-01-01"),
+            ("Fiscal year end", "2025-12-31"),
+            ("Employees", str(application["number_of_employees"])),
+            ("Annual payroll", f"USD {application['total_payroll']:,.2f}"),
+            ("Vehicles", str(application["number_of_vehicles"])),
+            ("Building construction", application["building_construction"]),
+        ]
+    )
     table = Table(rows, colWidths=[180, 300], hAlign="LEFT")
     table.setStyle(
         TableStyle(
@@ -40,7 +47,7 @@ def main() -> None:
         )
     )
     document = SimpleDocTemplate(
-        str(OUTPUT),
+        str(ROOT / "data/pdf" / application["pdf_filename"]),
         pagesize=letter,
         invariant=1,
         title="Synthetic Commercial Insurance Application",
@@ -56,7 +63,7 @@ def main() -> None:
             Spacer(1, 18),
             Paragraph("Business operations", styles["Heading2"]),
             Paragraph(
-                "Remote administrative services only; no manufacturing or construction.",
+                escape(application["company_description"]),
                 styles["Normal"],
             ),
             Spacer(1, 16),
@@ -72,4 +79,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    for application in json.loads((ROOT / "data/applications.json").read_text()):
+        build(application)

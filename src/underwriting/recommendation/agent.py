@@ -2,12 +2,8 @@
 
 from typing import Literal
 
-from langchain.agents import create_agent
-from langchain.agents.middleware import ModelCallLimitMiddleware
-from langchain.agents.structured_output import ProviderStrategy
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import HumanMessage
-from langchain_core.tools import tool
+from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -73,38 +69,19 @@ async def recommendation_agent(
     facts: DecisionFacts, *, model: BaseChatModel, case_run: CaseRun
 ) -> Recommendation:
     expected = required_decision(facts)
-    ticket_reason: str | None = None
-
-    @tool
-    def create_ticket(reason: str) -> str:
-        """Request a human review ticket. The ticket is saved when the escalation is validated."""
-        nonlocal ticket_reason
-        if expected != "escalate":
-            return "The verified facts do not qualify for human review."
-        if not reason.strip():
-            return "Supply a reason for human review."
-        ticket_reason = reason.strip()
-        return "Ticket requested. Submit the final escalation."
-
-    agent = create_agent(
-        model,
-        tools=[case_run.search_tool(), create_ticket],
-        system_prompt=RECOMMENDATION.format(
-            version=active_policy()["version"], threshold=active_policy()["escalation_threshold"]
-        ),
-        response_format=ProviderStrategy(Proposal),
-        middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="error")],
+    policy = active_policy()
+    prompt = RECOMMENDATION.format(
+        version=policy["version"], threshold=policy["escalation_threshold"]
     )
-    state = await agent.ainvoke({"messages": [HumanMessage(facts.model_dump_json())]})
-    case_run.save_messages("recommendation", state["messages"])
-    proposal = state.get("structured_response")
-    if not isinstance(proposal, Proposal):
-        raise ValueError("Missing final recommendation")
+    reply = await model.ainvoke(
+        [SystemMessage(prompt), HumanMessage(facts.model_dump_json())],
+        response_format=Proposal.model_json_schema(),
+    )
+    case_run.save_messages("recommendation", [reply])
+    proposal = Proposal.model_validate_json(reply.text)
     if proposal.decision != expected:
         raise ValueError("Recommendation contradicts the verified underwriting policy")
     ticket_id = None
     if proposal.decision == "escalate":
-        if ticket_reason is None:
-            raise ValueError("Escalation requires a successful create_ticket call")
-        ticket_id = _persist_ticket(case_run, facts, ticket_reason)
+        ticket_id = _persist_ticket(case_run, facts, proposal.reason)
     return Recommendation(**proposal.model_dump(), ticket_id=ticket_id)

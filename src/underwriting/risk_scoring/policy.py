@@ -1,5 +1,6 @@
 """Deterministic scoring for the active commercial policy."""
 
+from bisect import bisect_left
 from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
@@ -8,7 +9,6 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from underwriting.policy import active_policy
-from underwriting.risk_scoring.rules import band_points
 
 Money = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
 ControlStatus = Literal["present", "absent", "unknown"]
@@ -50,6 +50,11 @@ class RiskEvidence(BaseModel):
     safety_controls: SafetyControls
 
 
+def _band_points(metric: str, value: int | Decimal) -> int:
+    rule = active_policy()["metrics"][metric]
+    return rule["points_by_band"][bisect_left(rule["upper_bounds_inclusive"], value)]
+
+
 def _in_year(day: date, year: int) -> date:
     return day.replace(year=year, day=min(day.day, monthrange(year, day.month)[1]))
 
@@ -87,12 +92,12 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         if claim.claim_type == "general liability" and claim.occurred_on >= window_start
     ]
     points = {
-        "operating_experience": band_points("operating_experience", years),
-        "claim_count": band_points("claim_count", len(losses)),
-        "largest_loss": band_points("largest_loss", max(losses))
+        "operating_experience": _band_points("operating_experience", years),
+        "claim_count": _band_points("claim_count", len(losses)),
+        "largest_loss": _band_points("largest_loss", max(losses))
         if losses
         else policy["metrics"]["largest_loss"]["no_claims_points"],
-        "revenue": band_points("revenue", financials.annual_revenue),
+        "revenue": _band_points("revenue", financials.annual_revenue),
     }
     if missing := policy["metrics"].keys() - points.keys() - {"safety_controls"}:
         raise ValueError(f"No scoring implementation for: {sorted(missing)}")

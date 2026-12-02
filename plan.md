@@ -28,7 +28,7 @@ Snorkel UNDERWRITE is a later external evaluation target in the ignored `bench/`
 
 **Use shared state scoped to each case.** The workflow is sequential with bounded backward transitions. Shared state preserves source evidence, result validity, and counters when earlier work must be revisited.
 
-Agent functions receive explicit inputs and return small structured results. Use Gemini for multimodal intake and a shared Foundry Claude deployment for the subsequent reasoning stages. Invoke stages sequentially. Each stage binds its own tools and receives explicit case inputs. Tool binding reuses the same model client. Use LangGraph’s `StateGraph` for orchestration. Each node calls an independently testable stage function and returns a partial update to the case record. Python conditional edges route rework requests using the stage result and remaining budget. Routing requires no model call. For enrichment, use LangChain’s built-in tool-calling agent with the scoped search and read tools. Count model calls made inside that agent toward the stage budget. Preserve original application and retrieved records separately from model interpretations. Never share mutable case records across applications. Start with in-memory state; restart persistence is outside scope.
+Agent functions receive explicit inputs and return small structured results. Use Gemini for multimodal intake and a shared Foundry Claude deployment for the subsequent reasoning stages. Invoke stages sequentially. Intake and enrichment bind tools. Scoring and recommendation each make one structured model call with explicit case inputs. Use LangGraph’s `StateGraph` for orchestration. Each node calls an independently testable stage function and returns a partial update to the case record. Python conditional edges route rework requests using the stage result and remaining budget. Routing requires no model call. For enrichment, use LangChain’s built-in tool-calling agent with the scoped search and read tools. Count model calls made inside that agent toward the stage budget. Preserve original application and retrieved records separately from model interpretations. Never share mutable case records across applications. Start with in-memory state; restart persistence is outside scope.
 
 | Field | Purpose |
 |---|---|
@@ -56,7 +56,7 @@ A new case execution uses a new run ID. Experiments isolate both architecture ar
 charge summary generation and retrieval context to the arm that used them.
 
 Recommendation validates the proposed decision against verified activity, evidence issues and
-score. On escalation, the application invokes the SQLite ticket tool after validation and
+score. On escalation, the application writes the validated reason to SQLite and
 returns the open ticket ID. Retrying the same case and run returns the same ticket.
 
 ## 3. Agent Inputs and Outputs
@@ -223,11 +223,9 @@ Assess five factors totaling 100 points. Activity exposure contributes no points
 | Annual revenue | Above zero through USD 4M: 0; above 4M through 7M: 5; above 7M through 18M: 10; above 18M: 15 | 15 |
 | Safety controls | Add 10 for each confirmed absent control: documented safety training/procedures; regular inspections/work records; incident reporting/corrective-action process | 30 |
 
-For each scorable case the risk agent calls `get_scoring_rules(metric_ids)` to retrieve all five
-versioned clauses together. The tool and Python scorer read the same
-[scoring policy](src/underwriting/policy.json). The agent applies the clauses to
-the case evidence and proposes factor codes with a reason. Before accepting the assessment,
-code checks the tool results for all five clause IDs and records those IDs with the score.
+For each scorable case, the model receives all versioned clauses from the
+[scoring policy](src/underwriting/policy.json) alongside the verified evidence.
+It returns factor codes and a reason in one response. The scorer records the supplied clause IDs.
 
 Code derives numeric factors, validates model-selected factor codes, and calculates the total. The LLM explains supported findings; it does not perform financial arithmetic. Revenue bands express this fictional product's preference for smaller businesses. Their rounded boundaries were informed by descriptive quartiles in the public Snorkel sample (80 unique business profiles: USD 3.9375M, 6.95M, 17.625M). The weights are educational policy assumptions. Do not tune these rules against benchmark answers. Define factor codes with risk-stage tests.
 

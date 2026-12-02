@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
-from langchain.agents.structured_output import ToolStrategy
+from langchain.agents.structured_output import ProviderStrategy
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.tools import BaseTool
@@ -91,7 +91,7 @@ async def review_inspections(
         model,
         tools=[search],
         system_prompt=INSPECTION_REVIEW,
-        response_format=ToolStrategy(InspectionFinding, handle_errors=False),
+        response_format=ProviderStrategy(InspectionFinding),
         middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="error")],
     )
     record = evidence.model_dump_json() if evidence else "No inspection record was supplied."

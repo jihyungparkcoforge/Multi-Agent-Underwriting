@@ -1,0 +1,26 @@
+"""LangChain reasoning model backed by the configured Claude deployment on Foundry."""
+
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from anthropic import AnthropicFoundry, AsyncAnthropicFoundry
+from langchain_anthropic import ChatAnthropic
+
+
+@asynccontextmanager
+async def reasoning_model() -> AsyncIterator[ChatAnthropic]:
+    deployment = os.environ.get("FOUNDRY_MODEL")
+    if not deployment:
+        raise ValueError("Set FOUNDRY_MODEL to the Foundry deployment name")
+    # Both SDK transports use the same Foundry deployment and its native authentication.
+    with AnthropicFoundry(timeout=30, max_retries=0) as sync_client:
+        async with AsyncAnthropicFoundry(timeout=30, max_retries=0) as async_client:
+            yield ChatAnthropic.model_validate(
+                {
+                    "model": deployment,
+                    "client": sync_client,
+                    "async_client": async_client,
+                    "max_tokens": 2048,
+                }
+            )

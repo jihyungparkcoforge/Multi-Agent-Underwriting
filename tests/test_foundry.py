@@ -20,4 +20,5 @@ async def test_reasoning_model_uses_configured_foundry_deployment(deployment):
 @pytest.mark.asyncio
 async def test_reasoning_model_targets_foundry_resource(deployment):
     async with reasoning_model() as model:
+        assert model.async_client is not None
         assert model.async_client.base_url.host == "test-insurer.services.ai.azure.com"

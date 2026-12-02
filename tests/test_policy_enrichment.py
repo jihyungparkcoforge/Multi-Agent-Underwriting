@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
@@ -48,18 +50,13 @@ def model_reviewing(status):
                 ],
             ),
             AIMessage(
-                content="",
-                tool_calls=[
+                content=json.dumps(
                     {
-                        "name": "InspectionFinding",
-                        "args": {
-                            "status": status,
-                            "citation": "commercial-gl-v1#inspections",
-                            "reason": "The case file contains no inspection record.",
-                        },
-                        "id": "result",
+                        "status": status,
+                        "citation": "commercial-gl-v1#inspections",
+                        "reason": "The case file contains no inspection record.",
                     }
-                ],
+                )
             ),
         ]
     )

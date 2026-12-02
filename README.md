@@ -31,7 +31,7 @@ Snorkel UNDERWRITE is reserved for a later comparison in the ignored `bench/` di
 
 ## Standalone policy enrichment
 
-Run the missing-inspection-record case with the configured Gemini API key:
+Run the missing-inspection-record case with the configured Gemini embedding key and Foundry deployment:
 
 ```bash
 PYTHONPATH=src uv run --locked --env-file .env python scripts/check_policy_enrichment.py
@@ -40,8 +40,9 @@ PYTHONPATH=src uv run --locked --env-file .env python scripts/check_policy_enric
 The run embeds the insurer's evidence requirements in `data/policy/commercial-gl-v1.json`
 once and keeps the index in memory. The enrichment agent queries the index through
 `search_policy`. It returns an inspection status, a retrieved clause citation and
-a reason. Missing inspection records require an unknown status. The shared Gemini
-chat client performs the reasoning step; `GEMINI_EMBEDDING_MODEL` selects the remote
+a reason. Missing inspection records require an unknown status. Claude on Microsoft Foundry performs the reasoning step. Set
+`ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`, and `FOUNDRY_MODEL` in
+the local `.env`. PDF extraction continues to use Gemini. `GEMINI_EMBEDDING_MODEL` selects the remote
 embedding deployment used for policy passages and search queries.
 
 ## Development environment

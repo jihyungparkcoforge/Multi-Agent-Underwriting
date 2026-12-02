@@ -9,7 +9,6 @@
     "total_payroll": "300000.00",
     "number_of_vehicles": 0,
     "building_construction": "Non-combustible",
-    "net_income": "90000.00",
     "currency": "USD",
     "fiscal_year_start": "2025-01-01",
     "fiscal_year_end": "2025-12-31"
@@ -68,12 +67,6 @@
       "document_id": "application",
       "page": 1,
       "quote": "Non-combustible"
-    },
-    {
-      "field": "net_income",
-      "document_id": "application",
-      "page": 1,
-      "quote": "USD 90,000.00"
     },
     {
       "field": "currency",

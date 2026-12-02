@@ -16,7 +16,6 @@ FieldName = Literal[
     "total_payroll",
     "number_of_vehicles",
     "building_construction",
-    "net_income",
     "currency",
     "fiscal_year_start",
     "fiscal_year_end",
@@ -24,6 +23,10 @@ FieldName = Literal[
 Text = Annotated[str, Field(min_length=1)]
 Count = Annotated[int, Field(ge=0)]
 Money = Annotated[str, Field(pattern=r"^-?[0-9]+(?:\.[0-9]+)?$")]
+
+
+class IntakeValidationError(ValueError):
+    """The model response does not satisfy the intake output contract."""
 
 
 class StrictModel(BaseModel):
@@ -40,7 +43,6 @@ class ExtractedFields(StrictModel):
     total_payroll: Money | None
     number_of_vehicles: Count | None
     building_construction: Text | None
-    net_income: Money | None
     currency: Text | None
     fiscal_year_start: Text | None
     fiscal_year_end: Text | None

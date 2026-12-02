@@ -1,0 +1,221 @@
+"""Standalone risk assessment under the fictional commercial liability policy."""
+
+import json
+from datetime import date
+
+import pytest
+from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
+from langchain_core.messages import AIMessage
+
+from underwriting import risk_scoring
+
+
+@pytest.fixture
+def verified_record():
+    return {
+        "company_id": "A",
+        "source_id": "registry-A",
+        "observed_on": "2026-12-01",
+        "established_date": "2018-12-01",
+        "history": {"complete_through": "2026-12-01", "claims": []},
+        "financials": {
+            "fiscal_year_start": "2025-01-01",
+            "fiscal_year_end": "2025-12-31",
+            "annual_revenue": "4000000",
+            "currency": "USD",
+        },
+        "safety_controls": {
+            "training_and_procedures": "present",
+            "inspection_and_work_records": "present",
+            "incident_reporting_and_corrective_action": "present",
+        },
+    }
+
+
+def _assessment(codes):
+    # Script only the model's factor selection. Evidence validation and scoring run normally.
+    content = json.dumps({"factor_codes": codes, "reason": "Assessment from the submitted facts."})
+    return FakeMessagesListChatModel(responses=[AIMessage(content=content)])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("revenue", "codes", "points"),
+    [
+        pytest.param("4000000", [], 0, id="at-4m"),
+        pytest.param("4000000.01", ["revenue"], 5, id="above-4m"),
+        pytest.param("7000000", ["revenue"], 5, id="at-7m"),
+        pytest.param("7000000.01", ["revenue"], 10, id="above-7m"),
+        pytest.param("18000000", ["revenue"], 10, id="at-18m"),
+        pytest.param("18000000.01", ["revenue"], 15, id="above-18m"),
+    ],
+)
+async def test_risk_scoring_assigns_points_at_revenue_boundary(
+    verified_record, revenue, codes, points
+):
+    verified_record["financials"]["annual_revenue"] = revenue
+
+    result = await risk_scoring.risk_scoring_agent(
+        verified_record, company_id="A", as_of=date(2026, 12, 1), model=_assessment(codes)
+    )
+
+    assert result.score == points
+
+
+AS_OF = date(2026, 12, 1)
+
+
+def _claim(identifier, occurred="2026-01-01", paid: str | None = "0", reserve="0"):
+    return {
+        "claim_id": identifier,
+        "occurred_on": occurred,
+        "claim_type": "general liability",
+        "paid_amount": paid,
+        "outstanding_reserve": reserve,
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("start", "points"),
+    [("2024-12-02", 10), ("2024-12-01", 5), ("2021-12-02", 5), ("2021-12-01", 0)],
+    ids=["before-two-years", "two-years", "before-five-years", "five-years"],
+)
+async def test_risk_scoring_counts_completed_years(verified_record, start, points):
+    verified_record["established_date"] = start
+    model = _assessment(["operating_experience"] if points else [])
+
+    result = await risk_scoring.risk_scoring_agent(
+        verified_record, company_id="A", as_of=AS_OF, model=model
+    )
+
+    assert result.score == points
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("claims", "expected"),
+    [
+        ([_claim("old", "2023-11-30")], 0),
+        ([_claim("a", "2023-12-01", "9000", "1000")], 15),
+        ([_claim("a", "2026-12-01", "10000", "0.01")], 22),
+        ([_claim("a", paid="50000"), _claim("b", paid="40000")], 30),
+        ([_claim("a", paid="50000", reserve="0.01"), _claim("b"), _claim("c")], 45),
+    ],
+    ids=[
+        "before-window",
+        "window-start-at-10k",
+        "window-end-above-10k",
+        "two-claims-max-50k",
+        "three-claims-above-50k",
+    ],
+)
+async def test_risk_scoring_uses_claim_count_and_largest_in_window_loss(
+    verified_record, claims, expected
+):
+    verified_record["history"]["claims"] = claims
+    model = _assessment(["claim_count", "largest_loss"] if expected else [])
+
+    result = await risk_scoring.risk_scoring_agent(
+        verified_record, company_id="A", as_of=AS_OF, model=model
+    )
+
+    assert result.score == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "control",
+    [
+        "training_and_procedures",
+        "inspection_and_work_records",
+        "incident_reporting_and_corrective_action",
+    ],
+)
+async def test_risk_scoring_adds_ten_for_confirmed_absent_control(verified_record, control):
+    verified_record["safety_controls"][control] = "absent"
+
+    result = await risk_scoring.risk_scoring_agent(
+        verified_record, company_id="A", as_of=AS_OF, model=_assessment([control])
+    )
+
+    assert result.score == 10
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("section", "key", "value", "message"),
+    [
+        ("financials", "annual_revenue", "0", "Zero annual revenue"),
+        ("financials", "annual_revenue", "-1", "annual_revenue"),
+        ("financials", "fiscal_year_start", "2025-02-01", "fiscal year"),
+        ("safety_controls", "inspection_and_work_records", "unknown", "Unresolved safety control"),
+        ("history", "complete_through", "2026-11-30", "complete claim history"),
+        ("history", "claims", [_claim("a", paid=None)], "paid_amount"),
+        ("history", "claims", [_claim("dup"), _claim("dup")], "Duplicate claim ID"),
+        ("history", "claims", [_claim("future", "2026-12-02")], "future"),
+    ],
+    ids=[
+        "zero-revenue",
+        "negative-revenue",
+        "inconsistent-period",
+        "unknown-inspection",
+        "stale-ledger",
+        "unknown-loss",
+        "duplicate-id",
+        "future-claim",
+    ],
+)
+async def test_risk_scoring_rejects_unverified_facts(verified_record, section, key, value, message):
+    verified_record[section][key] = value
+
+    with pytest.raises(ValueError, match=message):
+        await risk_scoring.risk_scoring_agent(
+            verified_record, company_id="A", as_of=AS_OF, model=_assessment([])
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "codes",
+    [[], ["revenue", "revenue"], ["claim_count"]],
+    ids=["omitted", "duplicate", "unsupported"],
+)
+async def test_risk_scoring_rejects_contradictory_factor_codes(verified_record, codes):
+    verified_record["financials"]["annual_revenue"] = "5000000"
+
+    with pytest.raises(ValueError, match="factor codes"):
+        await risk_scoring.risk_scoring_agent(
+            verified_record, company_id="A", as_of=AS_OF, model=_assessment(codes)
+        )
+
+
+@pytest.mark.asyncio
+async def test_risk_scoring_rejects_other_company_evidence(verified_record):
+    with pytest.raises(ValueError, match="different company"):
+        await risk_scoring.risk_scoring_agent(
+            verified_record, company_id="B", as_of=AS_OF, model=_assessment([])
+        )
+
+
+@pytest.mark.asyncio
+async def test_risk_scoring_sums_all_applicable_factors_for_repair_shop(verified_record):
+    verified_record["established_date"] = "2023-12-01"
+    verified_record["history"]["claims"] = [_claim("b1", paid="15000", reserve="5000")]
+    verified_record["financials"]["annual_revenue"] = "5000000"
+    verified_record["safety_controls"]["inspection_and_work_records"] = "absent"
+    model = _assessment(
+        [
+            "operating_experience",
+            "claim_count",
+            "largest_loss",
+            "revenue",
+            "inspection_and_work_records",
+        ]
+    )
+
+    result = await risk_scoring.risk_scoring_agent(
+        verified_record, company_id="A", as_of=AS_OF, model=model
+    )
+
+    assert result.score == 42

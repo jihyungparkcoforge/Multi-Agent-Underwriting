@@ -5,7 +5,14 @@ description = "A staged, test-driven commercial insurance underwriting pipeline"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "beautifulsoup4>=4.12,<5",
     "google-genai>=3.6.1",
+    "httpx>=0.28,<1",
+    "langchain>=1,<2",
+    "langchain-anthropic>=1.7.13",
+    "langchain-google-genai>=4.5.4",
+    "langsmith>=0.16.5",
+    "numpy>=2.4.6",
     "pydantic>=2.14.4",
     "pypdf>=7.2.0",
     "python-dotenv>=1.2.4",
@@ -25,7 +32,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 addopts = "--strict-config --strict-markers"
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"

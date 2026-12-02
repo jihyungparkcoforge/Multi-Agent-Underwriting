@@ -28,7 +28,7 @@ Snorkel UNDERWRITE is a later external evaluation target in the ignored `bench/`
 
 **Use shared state scoped to each case.** The workflow is sequential with bounded backward transitions. Shared state preserves source evidence, result validity, and counters when earlier work must be revisited.
 
-Agent functions receive explicit inputs and return small structured results. Use LangGraph’s `StateGraph` for orchestration. Each node calls an independently testable stage function and returns a partial update to the case record. Python conditional edges route rework requests using the stage result and remaining budget. Routing requires no model call. For enrichment, use LangChain’s built-in tool-calling agent with the scoped search and read tools. Count model calls made inside that agent toward the stage budget. Preserve original application and retrieved records separately from model interpretations. Never share mutable case records across applications. Start with in-memory state; restart persistence is outside scope.
+Agent functions receive explicit inputs and return small structured results. Use Gemini for multimodal intake and a shared Foundry Claude deployment for the subsequent reasoning stages. Invoke stages sequentially. Each stage binds its own tools and receives explicit case inputs. Tool binding reuses the same model client. Use LangGraph’s `StateGraph` for orchestration. Each node calls an independently testable stage function and returns a partial update to the case record. Python conditional edges route rework requests using the stage result and remaining budget. Routing requires no model call. For enrichment, use LangChain’s built-in tool-calling agent with the scoped search and read tools. Count model calls made inside that agent toward the stage budget. Preserve original application and retrieved records separately from model interpretations. Never share mutable case records across applications. Start with in-memory state; restart persistence is outside scope.
 
 | Field | Purpose |
 |---|---|
@@ -50,7 +50,7 @@ When evidence changes, invalidate affected downstream results and rerun those st
 
 | Agent | Input and responsibility | Small model output |
 |---|---|---|
-| `intake_agent` | Read submitted PDF pages; extract declarations, summarize operations, and identify uncertainty | `fields`, `evidence`, `business_summary`, `issues`, `reason` |
+| `pdf_intake_agent` | Read submitted PDF pages; extract declarations, summarize operations, and identify uncertainty | `fields`, `evidence`, `business_summary`, `issues`, `reason` |
 | `enrichment_agent` | Search and read synthetic public sources; retrieve authorized private records; compare them with declarations | Evidence-linked findings, `issues`, `reason`, `needs_rework` |
 | `risk_scoring_agent` | Identify supported factors under the versioned fictional commercial policy | `factor_codes`, `reason`, `needs_rework` |
 | `recommendation_agent` | Recommend an outcome using validated factors, score, and explicit appetite rules | `decision`, `reason`, `needs_rework` |
@@ -66,11 +66,10 @@ When evidence changes, invalidate affected downstream results and rerun those st
   synthetic fixture's source JSON as hidden model input.
 - `fields`: a fixed object containing `company_name`, `company_description`,
   `state`, `lob`, `annual_revenue`, `number_of_employees`, `total_payroll`,
-  `number_of_vehicles`, `building_construction`, `net_income`, `currency`,
+  `number_of_vehicles`, `building_construction`, `currency`,
   `fiscal_year_start`, and `fiscal_year_end`. Every key is required; absent or
   unresolved values are null. Monetary values are decimal strings, counts are
-  nonnegative integers (not booleans), and dates use ISO format. Negative net
-  income is valid. Do not infer USD, a fiscal year, or requested coverage.
+  nonnegative integers (not booleans), and dates use ISO format. Do not infer USD, a fiscal year, or requested coverage.
 - `evidence`: entries with `field`, code-issued `document_id`, one-based `page`,
   and a short verbatim `quote` (at most 300 characters). Every non-null field must
   have supporting evidence. Conflicting candidates retain both source entries;
@@ -80,8 +79,13 @@ When evidence changes, invalidate affected downstream results and rerun those st
   `ambiguous`, or `unreadable`; reject duplicate records and unknown fields/codes.
 - `reason`: at most 300 characters. Reject unexpected output fields and invalid
   types. Code validates schema, ranges, document references, and evidence coverage.
-  Structural checks alone do not prove a quote is visually grounded; evaluate
-  source accuracy against independently reviewed PDF fixtures.
+  A LangChain agent running Gemini chooses `validate_extraction` to submit a draft or
+  `reject_extraction` to stop with a reason when the documents cannot support extraction.
+  The validator checks quoted text on text-only pages and compares extracted
+  numeric fields with their cited amounts. Image-based evidence still requires
+  visual evaluation. After a rejected draft, Gemini can correct it using validation feedback or stop
+  if rereading the original PDFs would add no evidence. A second invalid draft ends intake with
+  a rejected extraction. Valid null fields with documented issues pass to enrichment.
 - Code owns `case_id`, `run_id`, `company_id`, task (`appetite_check`), policy
   version, and traces. Extracted identity is a declaration, not a verified match.
   Preserve original documents separately from normalized values. Other products
@@ -141,10 +145,11 @@ rework limit. Missing search results do not imply an ineligible company.
 
 ### 4.2 Simulated web search and deployment
 
-Use two Docker Compose services, introduced incrementally:
+Docker Compose provides independent publisher, search, and application services.
 
-- `mock-web`: static synthetic company HTML pages and a deterministic search API.
-  `search_company_sources(query)` returns source IDs, titles, URLs, and snippets.
+- `public-site` and `company-site` serve synthetic publications from separate HTTP origins.
+- `mock-web` exposes a deterministic search API over the synthetic publications.
+  The enrichment client will query the search API over HTTP for source IDs, titles, URLs, and snippets.
   `read_source(source_id)` performs an actual HTTP fetch and HTML-to-text parsing.
   Query terms must affect retrieval; do not hardcode final answers by case ID.
 - `underwriting`: the CLI pipeline, using external model APIs and the internal
@@ -156,8 +161,13 @@ configured input and result destination. Final CLI syntax and container lifecycl
 will be defined with entry-point tests. Docker packaging does not replace
 standalone tests or justify connecting all four agents early.
 
-Public HTML fixtures cover company descriptions and synthetic registry entries,
-including dated and similarly named distractors. Private financial statements,
+Index both kinds of website so an agent can retrieve them for the same application.
+A fictional public-information portal publishes registry entries and Census-style
+industry profiles by region and year. A matched registry entry can verify a
+business's identity and establishment date. Regional statistics provide context
+only. Each company's own site describes the services it advertises. Cite its
+services page for those claims and preserve discrepancies with the application.
+Include dated pages and similarly named companies as distractors. Private financial statements,
 claim histories, and safety records remain submitted documents or separately
 scoped internal lookup fixtures, not public website content. The policy KB is a
 predefined versioned insurer resource. Company facts are collected per case;
@@ -190,7 +200,7 @@ Mock records may extend the shared business profile with facts required by our p
 
 The following rules are project-owned educational assumptions, not an insurer's actual underwriting standards or a premium model. The agreed product covers office services, retail, and repair businesses. Manufacturing, roofing, structural construction, demolition, and work involving explosives are excluded activities. Any verified excluded activity takes precedence over an otherwise permitted primary business. Unlisted or ambiguous activities require human review rather than being assumed eligible.
 
-Assess six factors totaling 100 points. Activity exposure contributes no points; verified excluded activities remain a separate eligibility rule. These are educational scoring choices, not empirically calibrated insurance risk estimates.
+Assess five factors totaling 100 points. Activity exposure contributes no points; verified excluded activities remain a separate eligibility rule. These are educational scoring choices, not empirically calibrated insurance risk estimates.
 
 | Factor | Conditions and points | Maximum |
 |---|---|---:|
@@ -198,12 +208,11 @@ Assess six factors totaling 100 points. Activity exposure contributes no points;
 | Three-year liability claim count | 0: 0; 1: 10; 2: 18; at least 3: 25 | 25 |
 | Largest liability loss in the same window | No claims: 0; up to USD 10,000: 5; above USD 10,000 through USD 50,000: 12; above USD 50,000: 20 | 20 |
 | Annual revenue | Above zero through USD 4M: 0; above 4M through 7M: 5; above 7M through 18M: 10; above 18M: 15 | 15 |
-| Net profit margin | At least 10%: 0; at least 5% but below 10%: 5; at least 0% but below 5%: 10; below 0%: 15 | 15 |
-| Safety controls | Add 5 for each confirmed absent control: documented safety training/procedures; regular inspections/work records; incident reporting/corrective-action process | 15 |
+| Safety controls | Add 10 for each confirmed absent control: documented safety training/procedures; regular inspections/work records; incident reporting/corrective-action process | 30 |
 
-Code derives numeric factors, validates model-selected factor codes, and calculates the total. The LLM explains supported findings; it does not perform financial arithmetic. Revenue bands express this fictional product's preference for smaller businesses. Their rounded boundaries were informed by descriptive quartiles in the public Snorkel sample (80 unique business profiles: USD 3.9375M, 6.95M, 17.625M). Neither the assigned points nor the margin bands are learned or validated underwriting risk estimates. Margin bands are explicit project assumptions; Snorkel has no net-income field. Do not tune these rules against benchmark answers. Define factor codes with risk-stage tests.
+Code derives numeric factors, validates model-selected factor codes, and calculates the total. The LLM explains supported findings; it does not perform financial arithmetic. Revenue bands express this fictional product's preference for smaller businesses. Their rounded boundaries were informed by descriptive quartiles in the public Snorkel sample (80 unique business profiles: USD 3.9375M, 6.95M, 17.625M). The weights are educational policy assumptions. Do not tune these rules against benchmark answers. Define factor codes with risk-stage tests.
 
-Financial records must supply `annual_revenue`, `net_income`, `fiscal_year_start`, and `fiscal_year_end` for the same completed fiscal year, in USD. `net_income` is signed and may be negative. Use exact decimal arithmetic and compare unrounded margins with thresholds. Revenue must be positive to compute margin; zero revenue makes margin undefined and requires review rather than division by zero or an invented margin. Negative revenue, inconsistent periods, or invalid monetary values are validation issues. Use the latest completed fiscal year as of the application date; missing required financial data requires escalation.
+Use annual revenue in USD for the latest completed fiscal year as of the application date. Verify the fiscal period and compare exact decimal amounts with the revenue thresholds. Zero revenue requires human review. Negative amounts and inconsistent periods are validation issues. Missing required revenue evidence requires escalation.
 
 Loss amount means paid amount plus outstanding reserve, measured as of the application date, for each claim in the observation window. Both components must be known and nonnegative. A claim with an unknown amount is not a zero-loss claim. Use the maximum per-claim amount, not the sum, for the severity factor. Record safety controls as present, absent, or unknown; unknown is not absence and prevents acceptance of a complete score. Payroll, staff, vehicle count, and construction remain profile context and do not independently add points.
 
@@ -219,12 +228,12 @@ The model cannot override these rules. Validate both selected factors and final 
 
 ### Mock case specifications
 
-Project-owned input fixtures are stored in `data/mock/`; evaluator-only expectations are in `evaluation/mock/`. They are synthetic specification examples, not Snorkel records or completed pipeline runs.
+Project-owned input fixtures are stored in `data/`; evaluator-only expectations are in `evaluation/`. They are synthetic specification examples, not Snorkel records or completed pipeline runs.
 
 | Case | Planned scenario | Score and outcome status |
 |---|---|---|
-| A | Established office-services business with complete history, financials, and safety records | 0 points → `approve` (8 years, no claims, USD 750,000 revenue, 12% margin, all controls present) |
-| B | Permitted repair business with documented liability losses and complete financials | 42 points → `escalate` (5 + 10 + 12 + 5 + 5 + 5) |
+| A | Established office-services business with complete history, financials, and safety records | 0 points → `approve` (8 years, no claims, USD 750,000 revenue, all controls present) |
+| B | Permitted repair business with documented liability losses and complete financials | 42 points → `escalate` (5 + 10 + 12 + 5 + 10) |
 | C | Verified roofing activity excluded by the fictional product | 0 audit points → `deny` solely under the roofing exclusion |
 | F | Complete facts from A; persistent injected risk-call timeout | No accepted score; retry then `escalate` |
 
@@ -232,7 +241,7 @@ All three normal demonstrations execute all four agents. C has complete scoring 
 
 Enrichment records require company identity, establishment date, activity evidence, a complete dated liability-claim ledger with paid/reserved amounts, same-period financial statements, and the three safety-control statuses. Keep source IDs, versions, and observation dates in code-owned metadata. The matched registry, claims ledger, financial statements, and safety records are the designated authoritative sources. Preserve original declarations and explain resolutions; unresolved conflicts escalate.
 
-Boundary tests must cover 2/5-year anniversaries, inclusive claim dates, 0/1/2/3 claims, USD 10,000/50,000 loss boundaries, each safety control, unknown amounts, zero revenue, negative income, mismatched financial periods, and USD 4M/7M/18M revenue and 0%/5%/10% margin thresholds. Test decision scores 29/30 independently. Verify exclusions separately from risk scores: a permitted high-risk business escalates rather than being denied solely on score.
+Boundary tests must cover 2/5-year anniversaries, inclusive claim dates, 0/1/2/3 claims, USD 10,000/50,000 loss boundaries, each safety control, unknown amounts, zero revenue, negative revenue, mismatched financial periods, and USD 4M/7M/18M revenue thresholds. Test decision scores 29/30 independently. Verify exclusions separately from risk scores: a permitted high-risk business escalates rather than being denied solely on score.
 
 ### 5.3 Later external benchmark
 
@@ -255,12 +264,12 @@ After validating the normal four-stage flow, inject persistent timeouts into the
 
 ## 7. Tracing, Cost, and Latency
 
-Implement and verify tracing as soon as the first two agents are connected. Record the following for each call attempt:
+Use one LangSmith trace per application with nested stage and model runs. Verify the two-stage trace when intake and enrichment are first connected. Record the following for each call attempt:
 
 - `case_id`, `run_id`, stage/attempt IDs, and agent name.
 - Actual input and output, referenced records, and state versions. Retain PDF artifact hashes and page references rather than embedding binary files in JSONL.
 - Search/read tool inputs, outputs, HTTP outcomes, and durations; include OCR or retrieval usage/cost when those components are used.
-- Start/end timestamps and duration measured with a monotonic clock.
+- LangSmith start/end timestamps and elapsed duration.
 - Model identifier and provider-reported input/output token usage, with cache-related usage separated when applicable.
 - Success, failure, or validation rejection; error type; and reasons for retries or backward transitions.
 

@@ -1,6 +1,6 @@
 import pytest
 
-from underwriting.foundry import reasoning_model
+from underwriting.providers.foundry import reasoning_model
 
 
 @pytest.fixture
@@ -20,5 +20,6 @@ async def test_reasoning_model_uses_configured_foundry_deployment(deployment):
 @pytest.mark.asyncio
 async def test_reasoning_model_targets_foundry_resource(deployment):
     async with reasoning_model() as model:
-        assert model.async_client is not None
-        assert model.async_client.base_url.host == "test-insurer.services.ai.azure.com"
+        host = model.async_client.base_url.host if model.async_client else None
+
+    assert host == "test-insurer.services.ai.azure.com"

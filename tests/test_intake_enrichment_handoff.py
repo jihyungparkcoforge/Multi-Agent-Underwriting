@@ -20,8 +20,18 @@ class _IntakeModel(FakeMessagesListChatModel):
 
 
 @pytest.fixture
-def intake():
+def intake_draft(request):
     draft = json.loads((ROOT / "evaluation/office-services-intake.json").read_text())
+    if getattr(request, "param", None) == "missing-lob":
+        draft["fields"]["lob"] = None
+        draft["evidence"] = [e for e in draft["evidence"] if e["field"] != "lob"]
+        draft["issues"] = [{"field": "lob", "code": "missing"}]
+    return draft
+
+
+@pytest.fixture
+def intake(intake_draft):
+    draft = intake_draft
     model = _IntakeModel(
         responses=[
             AIMessage(
@@ -52,12 +62,11 @@ async def test_workflow_passes_validated_applicant_identity_to_enrichment(intake
 
 
 @pytest.fixture
-def scoring_handoff(intake):
+def workflow_inputs(intake):
     from datetime import date
 
     from underwriting.enrichment import SourceRecord
     from underwriting.risk_scoring import risk_scoring_agent
-    from underwriting.workflow import run_scoring_workflow
 
     # Replace registry HTTP and the model responses; evidence selection and scoring stay real.
     async def registry(applicant: BusinessIdentity) -> EnrichmentResult:
@@ -67,14 +76,20 @@ def scoring_handoff(intake):
         responses=[AIMessage(content='{"factor_codes":[],"reason":"No positive factors."}')]
     )
     document = PdfDocument("application", (ROOT / "data/pdf/office-services.pdf").read_bytes())
-    return partial(
-        run_scoring_workflow,
-        [document],
+    return dict(
+        documents=[document],
         intake=intake,
         enrichment=registry,
         scoring=partial(risk_scoring_agent, model=model),
         as_of=date(2026, 12, 1),
     )
+
+
+@pytest.fixture
+def scoring_handoff(workflow_inputs):
+    from underwriting.workflow import run_scoring_workflow
+
+    return partial(run_scoring_workflow, **workflow_inputs)
 
 
 @pytest.mark.asyncio
@@ -103,3 +118,46 @@ async def test_scoring_handoff_rejects_unusable_source(scoring_handoff, tmp_path
 
     with pytest.raises(ValueError, match=error):
         await scoring_handoff(records_path=path)
+
+
+@pytest.fixture
+def recommendation_inputs(workflow_inputs):
+    from underwriting.recommendation import DecisionFacts
+    from underwriting.recommendation.agent import Recommendation
+
+    received: list[DecisionFacts] = []
+
+    # Capture the actual handoff. Recommendation model quality is checked in the standalone run.
+    async def capture(facts: DecisionFacts) -> Recommendation:
+        received.append(facts)
+        return Recommendation(decision="approve", reason="Recorded handoff.", ticket_id=None)
+
+    async def run():
+        from underwriting.workflow import run_recommendation_workflow
+
+        await run_recommendation_workflow(
+            **workflow_inputs, records_path=ROOT / "data/enrichment.json", recommendation=capture
+        )
+        (facts,) = received
+        return facts
+
+    return run
+
+
+@pytest.mark.asyncio
+async def test_recommendation_receives_verified_scoring_and_activity_facts(recommendation_inputs):
+    from underwriting.recommendation import DecisionFacts
+
+    facts = await recommendation_inputs()
+
+    assert facts == DecisionFacts(
+        score=0, activity="permitted", activity_source="local-mock-A", issues=()
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("intake_draft", ["missing-lob"], indirect=True, ids=["missing-lob"])
+async def test_recommendation_receives_unresolved_coverage_issue(recommendation_inputs):
+    facts = await recommendation_inputs()
+
+    assert any("lob" in issue.lower() for issue in facts.issues)

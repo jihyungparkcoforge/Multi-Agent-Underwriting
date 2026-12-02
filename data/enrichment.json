@@ -1,6 +1,7 @@
 [
   {
     "company_id": "A",
+    "registry_source_id": "registry-ny-example-office-services",
     "record_version": 1,
     "source_id": "local-mock-A",
     "observed_on": "2026-12-01",
@@ -24,6 +25,7 @@
   },
   {
     "company_id": "B",
+    "registry_source_id": "registry-ny-example-repair-shop",
     "record_version": 1,
     "source_id": "local-mock-B",
     "observed_on": "2026-12-01",
@@ -55,6 +57,7 @@
   },
   {
     "company_id": "C",
+    "registry_source_id": "registry-ny-example-roofing",
     "record_version": 1,
     "source_id": "local-mock-C",
     "observed_on": "2026-12-01",

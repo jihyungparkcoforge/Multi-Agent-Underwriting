@@ -3,7 +3,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY src/ src/
-COPY scripts/check_intake_enrichment.py scripts/check_pdf_intake.py scripts/check_policy_enrichment.py scripts/try_web_search.py scripts/
+COPY scripts/check_scoring_workflow.py scripts/check_intake_enrichment.py scripts/check_pdf_intake.py scripts/check_policy_enrichment.py scripts/try_web_search.py scripts/
+COPY data/enrichment.json data/
 COPY data/pdf/office-services.pdf data/pdf/
 COPY evaluation/office-services-intake.json evaluation/
 ENV PYTHONPATH=/app/src PYTHONUNBUFFERED=1
@@ -18,4 +19,4 @@ RUN uv sync --locked --group dev --no-install-project
 COPY tests/ tests/
 
 FROM base AS runtime
-CMD ["/app/.venv/bin/python", "scripts/check_intake_enrichment.py"]
+CMD ["/app/.venv/bin/python", "scripts/check_scoring_workflow.py"]

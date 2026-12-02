@@ -58,8 +58,10 @@ docker compose up --build --exit-code-from underwriting
 ```
 
 Gemini extracts the application PDF. LangGraph passes the validated company name and
-state to Foundry for registry research. The run prints the extracted identity, matched
-records, and run ID and saves them under `artifacts/handoff/`. Compose stops the services
+state to Foundry for registry research. Enrichment selects the dated private record
+for the matched registry ID. Scoring checks the model-selected risk factors against that
+evidence and calculates the score in Python. The run saves the matched registry records,
+score, policy version, and run ID under `artifacts/scoring-handoff/`. Compose stops the services
 when the workflow exits. Set `MOCK_WEB_PORT` to change the search service's host port.
 Inside Compose, the enrichment tool queries `http://mock-web:8080/search` and reads
 result URLs from the independent `public-site` and `company-site` publishers.
@@ -67,7 +69,7 @@ Only the mock service indexes fixture files. The agent accesses publications ove
 
 To capture the run in LangSmith, set `LANGSMITH_TRACING=true` and
 `LANGSMITH_API_KEY` in the local `.env` before running Compose. The default
-`LANGSMITH_PROJECT` is `multi-agent-underwriting`. Open the `intake_enrichment` trace for the printed run ID to inspect both stages,
+`LANGSMITH_PROJECT` is `multi-agent-underwriting`. Open the `intake_enrichment_scoring` trace for the printed run ID to inspect all three stages,
 their inputs and outputs, durations, and model token usage.
 
 ## Assignment and later benchmarking

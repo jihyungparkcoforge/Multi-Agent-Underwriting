@@ -18,6 +18,7 @@ from underwriting.case_memory import CaseRun
 from underwriting.enrichment.web_research import RegistryEntry, build_research_tools
 from underwriting.policy import clause_id
 from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
+from underwriting.risk_scoring.policy import RiskEvidence
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,7 @@ async def review_inspections(
 @dataclass(frozen=True)
 class EnrichmentResult:
     registry_records: tuple[SourceRecord, ...]
+    risk_evidence: RiskEvidence | None = None
 
 
 @traceable(name="enrichment_registry_research")

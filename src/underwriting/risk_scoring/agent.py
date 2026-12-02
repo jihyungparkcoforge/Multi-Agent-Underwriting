@@ -12,7 +12,7 @@ from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
 from underwriting.case_memory import CaseRun
-from underwriting.policies import active_policy, clause_id
+from underwriting.policy import active_policy, clause_id
 from underwriting.prompts import RISK_ASSESSMENT
 from underwriting.risk_scoring.policy import RiskEvidence, factor_points
 from underwriting.risk_scoring.rules import get_scoring_rules

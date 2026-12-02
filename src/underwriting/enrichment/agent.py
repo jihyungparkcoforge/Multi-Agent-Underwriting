@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from underwriting.case_memory import CaseRun
 from underwriting.enrichment.web_research import RegistryEntry, build_research_tools
-from underwriting.policies import clause_id
+from underwriting.policy import clause_id
 from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
 
 

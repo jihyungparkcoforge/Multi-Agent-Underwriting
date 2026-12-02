@@ -225,7 +225,7 @@ Assess five factors totaling 100 points. Activity exposure contributes no points
 
 For each scorable case the risk agent calls `get_scoring_rules(metric_ids)` to retrieve all five
 versioned clauses together. The tool and Python scorer read the same
-[scoring policy](src/underwriting/policies/active.json). The agent applies the clauses to
+[scoring policy](src/underwriting/policy.json). The agent applies the clauses to
 the case evidence and proposes factor codes with a reason. Before accepting the assessment,
 code checks the tool results for all five clause IDs and records those IDs with the score.
 

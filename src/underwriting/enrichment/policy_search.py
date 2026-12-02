@@ -5,7 +5,7 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.tools import BaseTool, tool
 from langchain_core.vectorstores import InMemoryVectorStore
 
-from underwriting.policies import active_policy, clause_id
+from underwriting.policy import active_policy, clause_id
 
 
 def build_policy_search(embeddings: Embeddings) -> BaseTool:

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from langchain_core.tools import ToolException, tool
 
-from underwriting.policies import active_policy, clause_id
+from underwriting.policy import active_policy, clause_id
 
 
 def band_points(metric: str, value: int | Decimal) -> int:

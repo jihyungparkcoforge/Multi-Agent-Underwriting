@@ -12,7 +12,7 @@ from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
 from underwriting.case_memory import CaseRun
-from underwriting.policies import active_policy
+from underwriting.policy import active_policy
 from underwriting.prompts import RECOMMENDATION
 
 Decision = Literal["approve", "deny", "escalate"]

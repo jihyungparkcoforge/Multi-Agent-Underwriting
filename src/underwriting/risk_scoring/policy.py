@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from underwriting.policies import active_policy
+from underwriting.policy import active_policy
 from underwriting.risk_scoring.rules import band_points
 
 Money = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]

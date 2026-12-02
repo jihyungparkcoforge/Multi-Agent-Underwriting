@@ -7,6 +7,8 @@ from httpx import AsyncClient
 
 from underwriting.enrichment.web_research import build_research_tools
 
+pytestmark = pytest.mark.slow
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(

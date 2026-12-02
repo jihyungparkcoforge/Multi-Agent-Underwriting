@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from httpx import AsyncClient
+from httpx import AsyncBaseTransport, AsyncClient
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
 from langchain.agents.structured_output import ProviderStrategy
@@ -101,10 +101,11 @@ async def enrichment_agent(
     *,
     model: BaseChatModel,
     web_base_url: str,
+    transport: AsyncBaseTransport | None = None,
     case_run: CaseRun | None = None,
 ) -> EnrichmentResult:
     run = case_run or CaseRun()
-    async with AsyncClient(base_url=web_base_url, timeout=10) as client:
+    async with AsyncClient(base_url=web_base_url, timeout=10, transport=transport) as client:
         search, read = build_research_tools(client)
         agent = create_agent(
             model,

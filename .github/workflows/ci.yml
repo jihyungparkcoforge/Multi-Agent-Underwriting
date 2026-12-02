@@ -52,4 +52,8 @@ jobs:
 
       - name: Run unit tests
         if: steps.stage.outputs.has_python == 'true'
-        run: uv run --locked pytest -v
+        run: uv run --locked pytest -v -m "not slow"
+
+      - name: Run tests with the search service
+        if: steps.stage.outputs.has_python == 'true'
+        run: ./scripts/test-docker

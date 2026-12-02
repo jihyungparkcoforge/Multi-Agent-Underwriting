@@ -1,8 +1,12 @@
-# Multi-Agent Underwriting Pipeline — Project Design and Development Plan
+# Multi-Agent Underwriting Pipeline — Project Design
 
 Date: 2026-12-01
 
-Status: PDF intake and simulated web enrichment design revision. The structured-input intake validator was implemented in `acc5667`; PDF intake validation and Gemini integration now have standalone unit and live smoke evidence; search services and orchestration are not yet implemented. This revision precedes their implementation. The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt). Personal-auto policy rules are superseded. The six-factor policy is specified below as `commercial-gl-v1`, before risk-stage implementation. It is independent of Snorkel rules.
+This document specifies the target architecture, data contracts, fictional policy,
+and validation strategy. It is not a completion report. Implementation results
+and staged execution records are maintained in [docs/evidence/](docs/evidence/).
+The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt).
+The policy `commercial-gl-v1` is independent of Snorkel's underwriting rules.
 
 ## 1. Purpose and Scope
 
@@ -24,7 +28,7 @@ Snorkel UNDERWRITE is a later external evaluation target in the ignored `bench/`
 
 **Use shared state scoped to each case.** The workflow is sequential with bounded backward transitions. Shared state preserves source evidence, result validity, and counters when earlier work must be revisited.
 
-Agent functions receive explicit inputs and return small structured results. The orchestrator owns all state updates. Preserve original application and retrieved records separately from model interpretations. Never share mutable case records across applications. Start with in-memory state; restart persistence is outside scope.
+Agent functions receive explicit inputs and return small structured results. Use LangGraph’s `StateGraph` for orchestration. Each node calls an independently testable stage function and returns a partial update to the case record. Python conditional edges route rework requests using the stage result and remaining budget. Routing requires no model call. For enrichment, use LangChain’s built-in tool-calling agent with the scoped search and read tools. Count model calls made inside that agent toward the stage budget. Preserve original application and retrieved records separately from model interpretations. Never share mutable case records across applications. Start with in-memory state; restart persistence is outside scope.
 
 | Field | Purpose |
 |---|---|
@@ -51,16 +55,12 @@ When evidence changes, invalidate affected downstream results and rerun those st
 | `risk_scoring_agent` | Identify supported factors under the versioned fictional commercial policy | `factor_codes`, `reason`, `needs_rework` |
 | `recommendation_agent` | Recommend an outcome using validated factors, score, and explicit appetite rules | `decision`, `reason`, `needs_rework` |
 
-### 3.1 PDF intake contract (next TDD increment)
-
-The existing three-field structured-input contract remains historical green-stage
-evidence, not evidence of PDF extraction. Revise its tests before implementing
-this contract; preserve prior red and green logs.
+### 3.1 PDF intake contract
 
 - Input: one English application PDF, with optional supporting PDFs. Start with
   short text PDFs and scanned pages; handwriting and severely degraded scans are
   outside the initial acceptance set. Validate file type, readability, encryption,
-  and configured size/page limits before a model call. Tests enforce 10 MiB and 10 pages across the entire submission.
+  and configured size/page limits before a model call. The submission limit is 10 MiB and 10 pages in total.
 - Code assigns document IDs and page numbers. The provider boundary receives the
   PDFs or rendered page images and a fixed extraction schema. Never pass the
   synthetic fixture's source JSON as hidden model input.
@@ -91,7 +91,7 @@ this contract; preserve prior red and green logs.
 
 Keep the intake provider replaceable. Compare direct multimodal PDF extraction
 with specialist OCR followed by an LLM using the same documents and output
-contract. Gemini 4 Neon is the selected first implementation candidate. A single development PDF passed its live smoke check; no comparative winner has been established. Measure exact
+contract. Gemini 4 Neon is the selected first implementation candidate. Selection does not imply superiority over specialist OCR or other VLMs. Measure exact
 field accuracy, missing-value handling, conflicts, evidence accuracy, total
 latency, and full cost (including OCR), with model/version and settings recorded.
 Use development fixtures for selection and separate held-out variations for the
@@ -120,7 +120,7 @@ PDF submission → Intake → Enrichment → Risk scoring → Recommendation →
 
 Agents request rework; the orchestrator selects only the permitted destination. Allow at most two backward transitions per case, counting each transition. Rerun invalidated downstream work. No arbitrary model-controlled routing or automatic restart after a terminal outcome.
 
-For the assignment's complete-input demonstration, use the original application and local records to resolve uncertainty. Unresolved missing information, conflicting evidence, or exhausted rework goes to human review (`escalate`), not automatic denial. This replaces the personal-auto missing-information denial rule. Technical failures also escalate after bounded recovery; failed lookup is not evidence of ineligibility.
+For the assignment's complete-input demonstration, use the original application and local records to resolve uncertainty. Unresolved missing information, conflicting evidence, or exhausted rework goes to human review (`escalate`), not automatic denial. Technical failures also escalate after bounded recovery; failed lookup is not evidence of ineligibility.
 
 A designated, correctly matched authoritative source may resolve a discrepancy. Preserve both values and explain the resolution. Never accept another company's record. Benchmark-specific user simulation and follow-up questions belong to the later benchmark runner and must follow its declared protocol.
 
@@ -182,7 +182,7 @@ Keep three distinct resources:
 2. Enrichment sources: public synthetic HTML and separate private records, with company identity and dated provenance. Existing JSON records are specifications for these sources.
 3. Versioned fictional policy: permitted activities, explicit exclusions, factor definitions, scoring weights, decision thresholds, and referral rules.
 
-Create these fixtures during their corresponding TDD stages. Do not assemble an entire working four-agent pipeline just to support a dataset. The current intake test's hardcoded company is a project-owned fixture; it is not a Snorkel sample or a labeled underwriting decision.
+Create these fixtures during their corresponding TDD stages. Do not assemble an entire working four-agent pipeline just to support a dataset. All application fixtures are project-owned synthetic examples, not Snorkel samples.
 
 Mock records may extend the shared business profile with facts required by our policy, such as business establishment date and dated liability claims. Store such facts in enrichment records rather than renaming a benchmark field to mean something different. Do not assume that an external benchmark supplies these extensions.
 
@@ -228,7 +228,7 @@ Project-owned input fixtures are stored in `data/mock/`; evaluator-only expectat
 | C | Verified roofing activity excluded by the fictional product | 0 audit points → `deny` solely under the roofing exclusion |
 | F | Complete facts from A; persistent injected risk-call timeout | No accepted score; retry then `escalate` |
 
-The former 0/50/40 scenario table is superseded by the explicitly recalculated 0/42/0 cases. All three normal demonstrations execute all four agents. C has complete scoring facts and a valid audit score of zero, demonstrating that an eligibility exclusion overrides a low score.
+All three normal demonstrations execute all four agents. C has complete scoring facts and a valid audit score of zero, demonstrating that an eligibility exclusion overrides a low score.
 
 Enrichment records require company identity, establishment date, activity evidence, a complete dated liability-claim ledger with paid/reserved amounts, same-period financial statements, and the three safety-control statuses. Keep source IDs, versions, and observation dates in code-owned metadata. The matched registry, claims ledger, financial statements, and safety records are the designated authoritative sources. Preserve original declarations and explain resolutions; unresolved conflicts escalate.
 
@@ -297,16 +297,16 @@ Full-pipeline demonstrations will use three project-owned business applications 
 
 The initial business fixtures are inputs, not labeled benchmark cases. Use the expected scores and decisions specified in Section 5 and independently review them when creating the fixtures. Do not choose policy thresholds to force agreement with a Snorkel reference answer.
 
-Boundary tests must cover the eventual numeric thresholds, record identity, conflicting business information, missing facts, rework, and contradictory recommendations. Preserve the original personal-auto red-stage log as superseded history and capture a new commercial intake red run before implementation.
+Boundary tests must cover the eventual numeric thresholds, record identity, conflicting business information, missing facts, rework, and contradictory recommendations. Preserve contemporaneous red and green evidence for each contract revision.
 
 ## 9. Implementation Sequence and Evidence
 
 Capture test failures, passing results, and integration runs at the stage when they occur. Each stage below follows the TDD cycle described in Section 8. Live model checks supplement deterministic tests and are recorded separately.
 
-1. Commit this commercial scope revision and data contract **before implementing commercial behavior**. The initial setup and personal-auto red tests remain in Git history. Verify deployment prerequisites before live checks.
-2. Commit the PDF-flow revision, create a small PDF fixture with independently checked field expectations, and commit failing tests for the revised intake contract. Implement PDF intake in a separate commit, refactor, compare extraction candidates, select/configure the provider, and record a standalone live-call check.
+1. Record the design and data contract before implementing the corresponding behavior. Verify deployment prerequisites before live checks.
+2. Create a small PDF fixture with independently checked field expectations and record failing standalone intake tests. Implement intake in a separate commit, refactor, configure the provider, and record a standalone live-call check. Keep comparative model evaluation separate from the required stage demonstration.
 3. Create synthetic public HTML and private-record fixtures; test search/read tools and enrichment independently before implementation. Add the mock-web container and runner packaging incrementally. Record a standalone enrichment live-call check before connecting agents.
-4. Write a failing two-stage handoff test, then **connect only Intake → Enrichment** and verify the actual handoff.
+4. Write a failing two-stage handoff test, then **connect only Intake → Enrichment** in the first LangGraph workflow and verify the actual handoff.
 5. Write trace-content tests, then **add tracing while only these two stages are connected**. Capture input, output, duration, and usage.
 6. Freeze the fictional commercial policy and expected fixture outcomes, then write risk-factor and score-calculation tests and implement risk scoring independently, and check its live output. Then write the handoff test, connect the stage, and verify the three-stage trace.
 7. Write recommendation and policy-consistency tests, implement recommendation independently, and check its live output. Then write the handoff test, connect the stage, and verify the normal four-stage trace.
@@ -355,4 +355,4 @@ Initial setup files include `.gitignore`, `pyproject.toml`, the dependency lockf
 
 For each development stage, commit the test first, record its expected failure, then commit the implementation and passing results. Open a PR for the completed stage and merge only after required checks pass. Preserve test/implementation commits using a merge commit rather than squash merging. Record contemporaneous commands and logs alongside commit identifiers.
 
-This revised design precedes PDF intake and search implementation; the earlier structured-input validator remains recorded in history. Results and performance measurements will be added only after the corresponding executions have been performed.
+Report results and performance measurements only after the corresponding executions, with links to dated evidence. Preserve earlier design revisions and test/implementation history rather than presenting later revisions as the original design.

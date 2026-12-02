@@ -12,14 +12,10 @@ from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
 from underwriting.case_memory import CaseRun
+from underwriting.policies import active_policy, clause_id
 from underwriting.prompts import RISK_ASSESSMENT
 from underwriting.risk_scoring.policy import RiskEvidence, factor_points
-from underwriting.risk_scoring.rules import (
-    POLICY_VERSION,
-    clause_id,
-    get_scoring_rules,
-    scoring_policy,
-)
+from underwriting.risk_scoring.rules import get_scoring_rules
 
 
 class FactorAssessment(BaseModel):
@@ -32,7 +28,7 @@ class FactorAssessment(BaseModel):
 class RiskResult(FactorAssessment):
     score: int
     source_id: str
-    policy_version: str = POLICY_VERSION
+    policy_version: str = Field(default_factory=lambda: active_policy()["version"])
     reviewed_clauses: list[str]
 
 
@@ -66,7 +62,7 @@ async def risk_scoring_agent(
         and message.status == "success"
         for citation in (message.artifact or [])
     }
-    required = [clause_id(metric) for metric in scoring_policy()["metrics"]]
+    required = [clause_id(metric) for metric in active_policy()["metrics"]]
     if reviewed != set(required):
         raise ValueError("Assessment requires all current scoring rules")
     assessment = state.get("structured_response")

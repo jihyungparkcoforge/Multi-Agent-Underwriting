@@ -1,4 +1,4 @@
-"""Deterministic scoring for the fictional commercial-gl-v1 policy."""
+"""Deterministic scoring for the active commercial policy."""
 
 from calendar import monthrange
 from datetime import date, timedelta
@@ -7,7 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from underwriting.risk_scoring.rules import band_points, scoring_policy
+from underwriting.policies import active_policy
+from underwriting.risk_scoring.rules import band_points
 
 Money = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
 ControlStatus = Literal["present", "absent", "unknown"]
@@ -78,7 +79,7 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         raise ValueError("Duplicate claim ID")
     if any(claim.occurred_on > as_of for claim in claims):
         raise ValueError("Claim occurrence is in the future")
-    policy = scoring_policy()
+    policy = active_policy()
     window_start = _in_year(as_of, as_of.year - policy["claim_window_years"])
     losses = [
         claim.paid_amount + claim.outstanding_reserve
@@ -93,6 +94,8 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         else policy["metrics"]["largest_loss"]["no_claims_points"],
         "revenue": band_points("revenue", financials.annual_revenue),
     }
+    if missing := policy["metrics"].keys() - points.keys() - {"safety_controls"}:
+        raise ValueError(f"No scoring implementation for: {sorted(missing)}")
     for control, status in record.safety_controls.model_dump().items():
         if status == "unknown":
             raise ValueError(f"Unresolved safety control: {control}")

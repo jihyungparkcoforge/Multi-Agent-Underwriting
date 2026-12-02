@@ -27,7 +27,7 @@ Run the missing-inspection-record case with the configured Gemini embedding key 
 PYTHONPATH=src uv run --locked --env-file .env python scripts/check_policy_enrichment.py
 ```
 
-The run embeds the insurer's evidence requirements in `data/policy/commercial-gl-v1.json`
+The run embeds the insurer's evidence requirements in `src/underwriting/policies/active.json`
 once and keeps the index in memory. The enrichment agent queries the index through
 `search_policy`. It returns an inspection status, a retrieved clause citation and
 a reason. Missing inspection records require an unknown status. Claude on Microsoft Foundry performs the reasoning step. Set

@@ -12,6 +12,7 @@ from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
 from underwriting.case_memory import CaseRun
+from underwriting.policies import active_policy
 from underwriting.prompts import RECOMMENDATION
 
 Decision = Literal["approve", "deny", "escalate"]
@@ -47,7 +48,7 @@ def required_decision(facts: DecisionFacts) -> Decision:
         or facts.score is None
     ):
         return "escalate"
-    return "approve" if facts.score < 30 else "escalate"
+    return "approve" if facts.score < active_policy()["escalation_threshold"] else "escalate"
 
 
 def _review_ticket_tool(run: CaseRun, facts: DecisionFacts, reason: str) -> BaseTool:
@@ -79,7 +80,9 @@ async def recommendation_agent(
     agent = create_agent(
         model,
         tools=[case_run.search_tool()],
-        system_prompt=RECOMMENDATION,
+        system_prompt=RECOMMENDATION.format(
+            version=active_policy()["version"], threshold=active_policy()["escalation_threshold"]
+        ),
         response_format=ProviderStrategy(Proposal),
         middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="error")],
     )

@@ -1,22 +1,18 @@
 """Semantic retrieval from the insurer's versioned enrichment requirements."""
 
-import json
-from pathlib import Path
-
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_core.tools import BaseTool, tool
 from langchain_core.vectorstores import InMemoryVectorStore
 
-POLICY_ID = "commercial-gl-v1"
-POLICY_FILE = Path(__file__).resolve().parents[3] / "data/policy" / f"{POLICY_ID}.json"
+from underwriting.policies import active_policy, clause_id
 
 
 def build_policy_search(embeddings: Embeddings) -> BaseTool:
     """Build once per run and reuse the index across cases."""
-    clauses = json.loads(POLICY_FILE.read_text())
+    clauses = active_policy()["requirements"]
     documents = [
-        Document(page_content=text, metadata={"citation": f"{POLICY_ID}#{section}"})
+        Document(page_content=text, metadata={"citation": clause_id(section)})
         for section, text in clauses.items()
     ]
     index = InMemoryVectorStore.from_documents(documents, embeddings)

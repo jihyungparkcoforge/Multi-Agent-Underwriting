@@ -15,8 +15,8 @@ from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from underwriting.case_memory import CaseRun
-from underwriting.enrichment.policy_search import POLICY_ID
 from underwriting.enrichment.web_research import RegistryEntry, build_research_tools
+from underwriting.policies import clause_id
 from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
 
 
@@ -83,7 +83,7 @@ async def review_inspections(
         if isinstance(message, ToolMessage) and message.name == search.name
         for passage in (message.artifact or [])
     }
-    if finding.citation != f"{POLICY_ID}#inspections" or finding.citation not in retrieved:
+    if finding.citation != clause_id("inspections") or finding.citation not in retrieved:
         raise ValueError("Finding requires the retrieved inspection policy clause")
     if finding.status != (evidence.status if evidence else "unknown"):
         raise ValueError("Finding contradicts the available inspection evidence")

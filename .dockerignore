@@ -16,8 +16,7 @@
 !tests/
 !tests/*.py
 !scripts/check_policy_enrichment.py
-!data/policy/
-!data/policy/*.json
+!src/underwriting/policies/*.json
 !mock_web/
 !mock_web/*.py
 !scripts/try_web_search.py

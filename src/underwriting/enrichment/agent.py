@@ -14,9 +14,9 @@ from langchain_core.tools import BaseTool
 from langsmith import traceable
 from pydantic import BaseModel, Field
 
-from underwriting.policy_search import POLICY_ID
+from underwriting.enrichment.policy_search import POLICY_ID
+from underwriting.enrichment.web_research import RegistryEntry, build_research_tools
 from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
-from underwriting.web_research import RegistryEntry, build_research_tools
 
 
 @dataclass(frozen=True)

@@ -5,7 +5,8 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
 
-from underwriting import enrichment, policy_search
+from underwriting import enrichment
+from underwriting.enrichment import policy_search
 
 
 class PolicyEmbeddings(Embeddings):

@@ -3,9 +3,9 @@
 import asyncio
 
 from underwriting.enrichment import review_inspections
-from underwriting.foundry import reasoning_model
-from underwriting.gemini import create_policy_embeddings
-from underwriting.policy_search import build_policy_search
+from underwriting.enrichment.policy_search import build_policy_search
+from underwriting.providers.foundry import reasoning_model
+from underwriting.providers.gemini import create_policy_embeddings
 
 
 async def main() -> None:

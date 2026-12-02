@@ -9,7 +9,7 @@ from langchain_core.tools import BaseTool, tool
 from langchain_core.vectorstores import InMemoryVectorStore
 
 POLICY_ID = "commercial-gl-v1"
-POLICY_FILE = Path(__file__).resolve().parents[2] / "data/policy" / f"{POLICY_ID}.json"
+POLICY_FILE = Path(__file__).resolve().parents[3] / "data/policy" / f"{POLICY_ID}.json"
 
 
 def build_policy_search(embeddings: Embeddings) -> BaseTool:

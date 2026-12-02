@@ -41,30 +41,10 @@ def verified_record():
 METRICS = ("operating_experience", "claim_count", "largest_loss", "revenue", "safety_controls")
 
 
-class _ScriptedChat(FakeMessagesListChatModel):
-    # Only the provider is scripted. LangChain still dispatches the real policy tool.
-    def bind_tools(self, tools, **kwargs):
-        return self
-
-
-def _assessment(codes, metrics=METRICS):
-    # Script only the model's factor selection. Evidence validation and scoring run normally.
+def _assessment(codes):
+    # Script only the final model response. The scorer must supply its own rules.
     content = json.dumps({"factor_codes": codes, "reason": "Assessment from the submitted facts."})
-    responses = []
-    if metrics:
-        responses.append(
-            AIMessage(
-                content="",
-                tool_calls=[
-                    {
-                        "name": "get_scoring_rules",
-                        "args": {"metric_ids": list(metrics)},
-                        "id": "policy",
-                    }
-                ],
-            )
-        )
-    return _ScriptedChat(responses=[*responses, AIMessage(content=content)])
+    return FakeMessagesListChatModel(responses=[AIMessage(content=content)])
 
 
 def _claim(identifier, occurred="2026-01-01", paid: str | None = "0", reserve="0"):
@@ -246,18 +226,7 @@ async def test_risk_scoring_sums_all_applicable_factors_for_repair_shop(verified
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("metrics", [(), ("revenue",)], ids=["no-lookup", "partial-lookup"])
-async def test_risk_scoring_rejects_assessment_without_full_policy_lookup(verified_record, metrics):
-    model = _assessment([], metrics)
-
-    with pytest.raises(ValueError, match="scoring rules"):
-        await risk_scoring.risk_scoring_agent(
-            verified_record, company_id="A", as_of=AS_OF, model=model
-        )
-
-
-@pytest.mark.asyncio
-async def test_risk_scoring_records_versioned_clauses_from_batch_lookup(verified_record):
+async def test_risk_scoring_records_versioned_clauses_supplied_to_model(verified_record):
     result = await risk_scoring.risk_scoring_agent(
         verified_record, company_id="A", as_of=AS_OF, model=_assessment([])
     )

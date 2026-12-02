@@ -10,40 +10,10 @@ from underwriting.case_memory import CaseRun
 from underwriting.recommendation import DecisionFacts, recommendation_agent, required_decision
 
 
-class _Reviewer(FakeMessagesListChatModel):
-    # Only the model is scripted. The policy gate and SQLite ticket tool stay real.
-    def bind_tools(self, tools, **kwargs):
-        return self
-
-
-def _review(decision, *, request_ticket=False):
-    # Script the tool request separately so tests can exercise a missed or premature call.
-    requests = (
-        [
-            AIMessage(
-                content="",
-                tool_calls=[
-                    {
-                        "name": "create_ticket",
-                        "args": {"reason": "Inspection needed."},
-                        "id": "ticket-1",
-                    }
-                ],
-            )
-        ]
-        if request_ticket
-        else []
-    )
-    return _Reviewer(
-        responses=[
-            *requests,
-            AIMessage(
-                content=json.dumps(
-                    {"decision": decision, "reason": "Reviewed the verified evidence."}
-                )
-            ),
-        ]
-    )
+def _review(decision):
+    # Only Foundry's final proposal is scripted. Policy validation and ticket storage stay real.
+    proposal = {"decision": decision, "reason": "Reviewed the verified evidence."}
+    return FakeMessagesListChatModel(responses=[AIMessage(content=json.dumps(proposal))])
 
 
 def _facts(score, activity: Literal["permitted", "excluded", "unknown"] = "permitted", issues=()):
@@ -92,13 +62,9 @@ async def test_recommendation_rejects_approval_at_threshold(run):
 
 @pytest.mark.asyncio
 async def test_recommendation_retry_returns_existing_human_review_ticket(run):
-    first = await recommendation_agent(
-        _facts(30), model=_review("escalate", request_ticket=True), case_run=run
-    )
+    first = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=run)
 
-    second = await recommendation_agent(
-        _facts(30), model=_review("escalate", request_ticket=True), case_run=run
-    )
+    second = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=run)
 
     assert first.ticket_id is not None and second.ticket_id == first.ticket_id
 
@@ -122,16 +88,14 @@ async def test_recommendation_rejects_unjustified_human_review_before_creating_d
     from contextlib import suppress
 
     with suppress(ValueError):
-        await recommendation_agent(
-            _facts(29), model=_review("escalate", request_ticket=True), case_run=run
-        )
+        await recommendation_agent(_facts(29), model=_review("escalate"), case_run=run)
 
     assert not run.path.exists()
 
 
 @pytest.mark.asyncio
-async def test_recommendation_create_ticket_records_requested_review_reason(run):
-    model = _review("escalate", request_ticket=True)
+async def test_recommendation_escalation_records_validated_proposal_reason(run):
+    model = _review("escalate")
 
     result = await recommendation_agent(_facts(30), model=model, case_run=run)
 
@@ -139,12 +103,4 @@ async def test_recommendation_create_ticket_records_requested_review_reason(run)
         reason = db.execute(
             "SELECT reason FROM review_tickets WHERE id=?", (result.ticket_id,)
         ).fetchone()
-    assert reason[0] == "Inspection needed."
-
-
-@pytest.mark.asyncio
-async def test_recommendation_escalation_without_ticket_request_fails(run):
-    model = _review("escalate")
-
-    with pytest.raises(ValueError, match="create_ticket"):
-        await recommendation_agent(_facts(30), model=model, case_run=run)
+    assert reason[0] == "Reviewed the verified evidence."

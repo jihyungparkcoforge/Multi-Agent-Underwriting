@@ -116,9 +116,8 @@ commercial policy and numeric risk score are separate project design decisions.
 ## Agreed local policy extensions
 
 The local policy uses operating experience (10 points), three-year liability claim
-count (25), largest liability loss (20), annual revenue (15), net profit margin
-(15), and safety controls (15). Activity exposure is excluded from scoring.
-Revenue and margin bands are fixed in `plan.md` under policy `commercial-gl-v1`. Activity-based eligibility exclusions
+count (25), largest liability loss (20), annual revenue (15), and safety controls (30). Activity exposure is excluded from scoring.
+Revenue bands are fixed in `plan.md` under policy `commercial-gl-v1`. Activity-based eligibility exclusions
 remain separate from the score.
 
 Local enrichment extensions include:
@@ -126,17 +125,14 @@ Local enrichment extensions include:
 - `established_date` and authoritative business activity evidence.
 - A dated liability ledger with `complete_through`, claim IDs, occurrence dates,
   claim type, `paid_amount`, and `outstanding_reserve` as of the application date.
-- Financial records with `annual_revenue`, signed `net_income`,
+- Financial records with `annual_revenue`,
   `fiscal_year_start`, and `fiscal_year_end`, for the same completed fiscal year.
 - Safety training/procedures, inspections/work records, and incident reporting/
   corrective-action statuses, each explicitly present, absent, or unknown.
 
-Code computes net profit margin using exact decimal arithmetic. Zero revenue
-makes the ratio undefined and requires review. Missing net income is not zero;
-negative net income is valid data. Missing safety evidence is unknown, not a
-confirmed absent control. Detailed boundaries and decision rules live in the plan.
+Each confirmed absent safety control adds 10 points. Unknown controls require review. Zero revenue also requires review. Detailed boundaries and decision rules live in the plan.
 
 These extensions belong to our mock data. Do not claim that Snorkel supplies
-net income or the other extra records. Keep unavailable benchmark facts missing
+these extra records. Keep unavailable benchmark facts missing
 and evaluate benchmark tasks under their own policy rather than forcing the
 local score onto them.

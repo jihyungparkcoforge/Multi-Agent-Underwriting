@@ -14,7 +14,6 @@
       "fiscal_year_start": "2025-01-01",
       "fiscal_year_end": "2025-12-31",
       "annual_revenue": 750000,
-      "net_income": 90000,
       "currency": "USD"
     },
     "safety_controls": {
@@ -46,7 +45,6 @@
       "fiscal_year_start": "2025-01-01",
       "fiscal_year_end": "2025-12-31",
       "annual_revenue": 5000000,
-      "net_income": 350000,
       "currency": "USD"
     },
     "safety_controls": {
@@ -70,7 +68,6 @@
       "fiscal_year_start": "2025-01-01",
       "fiscal_year_end": "2025-12-31",
       "annual_revenue": 750000,
-      "net_income": 90000,
       "currency": "USD"
     },
     "safety_controls": {

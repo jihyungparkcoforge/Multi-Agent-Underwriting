@@ -8,7 +8,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "data/mock/pdf/office-services.pdf"
+OUTPUT = ROOT / "data/pdf/office-services.pdf"
 
 
 def main() -> None:

@@ -9,7 +9,6 @@
         0,
         0,
         0,
-        0,
         0
       ],
       "score": 0,
@@ -22,8 +21,7 @@
         10,
         12,
         5,
-        5,
-        5
+        10
       ],
       "score": 42,
       "decision": "escalate"
@@ -31,7 +29,6 @@
     {
       "company_id": "C",
       "factor_points": [
-        0,
         0,
         0,
         0,

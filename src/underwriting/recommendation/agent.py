@@ -14,12 +14,15 @@ from underwriting.prompts import RECOMMENDATION
 Decision = Literal["approve", "deny", "escalate"]
 
 
+Activity = Literal["permitted", "excluded", "unknown"]
+
+
 class DecisionFacts(BaseModel):
     """Caller supplies only the current verified activity, source, score and unresolved issues."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     score: int | None = Field(strict=True, ge=0, le=100)
-    activity: Literal["permitted", "excluded", "unknown"]
+    activity: Activity
     activity_source: str | None
     issues: tuple[str, ...]
 
@@ -32,6 +35,15 @@ class Proposal(BaseModel):
 
 class Recommendation(Proposal):
     ticket_id: int | None
+
+
+def classify_activity(codes: tuple[str, ...]) -> Activity:
+    appetite = active_policy()["activity_appetite"]
+    if set(codes).intersection(appetite["excluded"]):
+        return "excluded"
+    if codes and set(codes).issubset(appetite["permitted"]):
+        return "permitted"
+    return "unknown"
 
 
 def required_decision(facts: DecisionFacts) -> Decision:

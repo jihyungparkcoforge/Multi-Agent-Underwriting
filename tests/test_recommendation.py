@@ -8,6 +8,20 @@ from langchain_core.messages import AIMessage
 
 from underwriting.case_memory import CaseRun
 from underwriting.recommendation import DecisionFacts, recommendation_agent, required_decision
+from underwriting.recommendation.agent import classify_activity
+
+
+@pytest.mark.parametrize(
+    ("codes", "expected"),
+    [
+        pytest.param(("repair", "retail"), "permitted", id="two-permitted"),
+        pytest.param(("retail", "roofing"), "excluded", id="exclusion-takes-precedence"),
+        pytest.param(("retail", "unlisted"), "unknown", id="unlisted-secondary-activity"),
+        pytest.param((), "unknown", id="missing-classification"),
+    ],
+)
+def test_classify_activity_applies_appetite_to_verified_codes(codes, expected):
+    assert classify_activity(codes) == expected
 
 
 def _review(decision):

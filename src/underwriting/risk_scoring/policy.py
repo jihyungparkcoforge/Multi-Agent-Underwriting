@@ -41,6 +41,7 @@ class SafetyControls(BaseModel):
 
 
 class RiskEvidence(BaseModel):
+    activity_codes: tuple[str, ...] = ()
     company_id: str
     source_id: str = Field(min_length=1)
     observed_on: date

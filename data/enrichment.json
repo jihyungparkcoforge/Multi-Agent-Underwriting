@@ -1,6 +1,7 @@
 [
   {
     "company_id": "A",
+    "activity_codes": ["office_services"],
     "registry_source_id": "registry-ny-example-office-services",
     "record_version": 1,
     "source_id": "local-mock-A",
@@ -25,6 +26,7 @@
   },
   {
     "company_id": "B",
+    "activity_codes": ["repair"],
     "registry_source_id": "registry-ny-example-repair-shop",
     "record_version": 1,
     "source_id": "local-mock-B",
@@ -57,6 +59,7 @@
   },
   {
     "company_id": "C",
+    "activity_codes": ["roofing"],
     "registry_source_id": "registry-ny-example-roofing",
     "record_version": 1,
     "source_id": "local-mock-C",

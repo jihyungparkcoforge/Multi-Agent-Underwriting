@@ -13,6 +13,7 @@ from underwriting.enrichment.records import attach_scoring_evidence
 from underwriting.intake import IntakeValidationError
 from underwriting.intake.pdf import PdfDocument
 from underwriting.intake.validation import PdfIntakeResult
+from underwriting.recommendation.agent import DecisionFacts, Recommendation, classify_activity
 from underwriting.risk_scoring import RiskResult
 
 
@@ -29,7 +30,11 @@ class ScoringResult(HandoffResult):
     risk_result: RiskResult
 
 
-class _CaseState(_Submission, ScoringResult):
+class RecommendationResult(ScoringResult):
+    recommendation_result: Recommendation
+
+
+class _CaseState(_Submission, RecommendationResult):
     pass
 
 
@@ -77,16 +82,14 @@ async def run_intake_enrichment(
     )
 
 
-async def run_scoring_workflow(
-    documents: Sequence[PdfDocument],
-    *,
+def _scoring_graph(
     intake: Intake,
     enrichment: Enrich,
     scoring: Score,
     records_path: Path,
     as_of: date,
-    config: RunnableConfig | None = None,
-) -> ScoringResult:
+    output: type[ScoringResult],
+):
     async def research(applicant: BusinessIdentity) -> EnrichmentResult:
         registry = await enrichment(applicant)
         return attach_scoring_evidence(applicant, registry, records_path, as_of)
@@ -100,9 +103,23 @@ async def run_scoring_workflow(
         )
         return {"risk_result": risk}
 
-    graph = _handoff_graph(intake, research, ScoringResult)
+    graph = _handoff_graph(intake, research, output)
     graph.add_node("risk_scoring", assess)
     graph.add_edge("enrichment", "risk_scoring")
+    return graph
+
+
+async def run_scoring_workflow(
+    documents: Sequence[PdfDocument],
+    *,
+    intake: Intake,
+    enrichment: Enrich,
+    scoring: Score,
+    records_path: Path,
+    as_of: date,
+    config: RunnableConfig | None = None,
+) -> ScoringResult:
+    graph = _scoring_graph(intake, enrichment, scoring, records_path, as_of, ScoringResult)
     graph.add_edge("risk_scoring", END)
     workflow = graph.compile(name="intake_enrichment_scoring")
     result = await workflow.ainvoke({"documents": documents}, config=config)
@@ -110,4 +127,45 @@ async def run_scoring_workflow(
         intake_result=result["intake_result"],
         enrichment_result=result["enrichment_result"],
         risk_result=result["risk_result"],
+    )
+
+
+async def run_recommendation_workflow(
+    documents: Sequence[PdfDocument],
+    *,
+    intake: Intake,
+    enrichment: Enrich,
+    scoring: Score,
+    recommendation: Callable[[DecisionFacts], Awaitable[Recommendation]],
+    records_path: Path,
+    as_of: date,
+    config: RunnableConfig | None = None,
+) -> RecommendationResult:
+    async def recommend(state: _CaseState) -> dict:
+        evidence = state["enrichment_result"].risk_evidence
+        risk = state["risk_result"]
+        if evidence is None or evidence.source_id != risk.source_id:
+            raise ValueError(
+                "Recommendation requires scoring and activity evidence from the same record"
+            )
+        facts = DecisionFacts(
+            score=risk.score,
+            activity=classify_activity(evidence.activity_codes),
+            activity_source=evidence.source_id if evidence.activity_codes else None,
+            issues=tuple(f"{issue.field}: {issue.code}" for issue in state["intake_result"].issues),
+        )
+        return {"recommendation_result": await recommendation(facts)}
+
+    graph = _scoring_graph(intake, enrichment, scoring, records_path, as_of, RecommendationResult)
+    graph.add_node("recommendation", recommend)
+    graph.add_edge("risk_scoring", "recommendation")
+    graph.add_edge("recommendation", END)
+    result = await graph.compile(name="underwriting_pipeline").ainvoke(
+        {"documents": documents}, config=config
+    )
+    return RecommendationResult(
+        intake_result=result["intake_result"],
+        enrichment_result=result["enrichment_result"],
+        risk_result=result["risk_result"],
+        recommendation_result=result["recommendation_result"],
     )

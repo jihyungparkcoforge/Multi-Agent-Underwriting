@@ -86,5 +86,9 @@
     "claims": "Obtain a complete three-year general liability claim history with claim identifiers, occurrence dates, paid amounts and outstanding reserves. An empty complete ledger supports zero claims; an unavailable ledger leaves history unknown.",
     "identity-and-operations": "Match the registered name and jurisdiction before accepting establishment dates or activity evidence. Compare advertised operations with declared activities and retain unresolved discrepancies."
   },
+  "activity_appetite": {
+    "permitted": ["office_services", "retail", "repair"],
+    "excluded": ["manufacturing", "roofing", "structural_construction", "demolition", "explosives"]
+  },
   "escalation_threshold": 30
 }

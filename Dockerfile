@@ -19,4 +19,4 @@ RUN uv sync --locked --group dev --no-install-project
 COPY tests/ tests/
 
 FROM base AS runtime
-CMD ["/app/.venv/bin/python", "scripts/check_scoring_workflow.py"]
+CMD ["/app/.venv/bin/python", "scripts/check_scoring_workflow.py", "--recommendation"]

@@ -49,4 +49,5 @@ reason grounded in the supplied facts. A verified excluded activity with a sourc
 Otherwise escalate unresolved issues, unknown activity, missing activity evidence or missing
 score. For complete permitted cases, approve scores below {threshold} and escalate at or above it.
 You may search earlier case summaries for context. Verify their claims against the case
-facts. The application issues a human review ticket after it validates an escalation."""
+facts. Before returning escalate, call create_ticket with a concise reason for the human
+underwriter. For approve and deny, return your recommendation directly."""

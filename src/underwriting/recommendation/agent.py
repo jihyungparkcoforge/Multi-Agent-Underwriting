@@ -7,7 +7,7 @@ from langchain.agents.middleware import ModelCallLimitMiddleware
 from langchain.agents.structured_output import ProviderStrategy
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage
-from langchain_core.tools import BaseTool, tool
+from langchain_core.tools import tool
 from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -51,35 +51,44 @@ def required_decision(facts: DecisionFacts) -> Decision:
     return "approve" if facts.score < active_policy()["escalation_threshold"] else "escalate"
 
 
-def _review_ticket_tool(run: CaseRun, facts: DecisionFacts, reason: str) -> BaseTool:
-    @tool
-    def create_human_review_ticket() -> int:
-        """Persist the validated escalation once for this case run and return its ticket ID."""
-        with run.connection() as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS review_tickets (
-                id INTEGER PRIMARY KEY, case_id TEXT NOT NULL, run_id TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'open', created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                facts TEXT NOT NULL, reason TEXT NOT NULL, UNIQUE(case_id, run_id))""")
-            db.execute(
-                """INSERT INTO review_tickets(case_id,run_id,facts,reason)
-                       VALUES (?,?,?,?) ON CONFLICT(case_id,run_id) DO NOTHING""",
-                (run.case_id, run.run_id, facts.model_dump_json(), reason),
-            )
-            return db.execute(
-                "SELECT id FROM review_tickets WHERE case_id=? AND run_id=?",
-                (run.case_id, run.run_id),
-            ).fetchone()[0]
-
-    return create_human_review_ticket
+def _persist_ticket(run: CaseRun, facts: DecisionFacts, reason: str) -> int:
+    with run.connection() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS review_tickets (
+            id INTEGER PRIMARY KEY, case_id TEXT NOT NULL, run_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open', created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            facts TEXT NOT NULL, reason TEXT NOT NULL, UNIQUE(case_id, run_id))""")
+        db.execute(
+            """INSERT INTO review_tickets(case_id,run_id,facts,reason)
+                   VALUES (?,?,?,?) ON CONFLICT(case_id,run_id) DO NOTHING""",
+            (run.case_id, run.run_id, facts.model_dump_json(), reason),
+        )
+        return db.execute(
+            "SELECT id FROM review_tickets WHERE case_id=? AND run_id=?",
+            (run.case_id, run.run_id),
+        ).fetchone()[0]
 
 
 @traceable(name="recommendation")
 async def recommendation_agent(
     facts: DecisionFacts, *, model: BaseChatModel, case_run: CaseRun
 ) -> Recommendation:
+    expected = required_decision(facts)
+    ticket_reason: str | None = None
+
+    @tool
+    def create_ticket(reason: str) -> str:
+        """Request a human review ticket. The ticket is saved when the escalation is validated."""
+        nonlocal ticket_reason
+        if expected != "escalate":
+            return "The verified facts do not qualify for human review."
+        if not reason.strip():
+            return "Supply a reason for human review."
+        ticket_reason = reason.strip()
+        return "Ticket requested. Submit the final escalation."
+
     agent = create_agent(
         model,
-        tools=[case_run.search_tool()],
+        tools=[case_run.search_tool(), create_ticket],
         system_prompt=RECOMMENDATION.format(
             version=active_policy()["version"], threshold=active_policy()["escalation_threshold"]
         ),
@@ -91,9 +100,11 @@ async def recommendation_agent(
     proposal = state.get("structured_response")
     if not isinstance(proposal, Proposal):
         raise ValueError("Missing final recommendation")
-    if proposal.decision != required_decision(facts):
+    if proposal.decision != expected:
         raise ValueError("Recommendation contradicts the verified underwriting policy")
     ticket_id = None
     if proposal.decision == "escalate":
-        ticket_id = await _review_ticket_tool(case_run, facts, proposal.reason).ainvoke({})
+        if ticket_reason is None:
+            raise ValueError("Escalation requires a successful create_ticket call")
+        ticket_id = _persist_ticket(case_run, facts, ticket_reason)
     return Recommendation(**proposal.model_dump(), ticket_id=ticket_id)

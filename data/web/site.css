@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+html { color: #202e33; background: #fafaf7; font: 100%/1.55 "Source Sans 3", system-ui, sans-serif; }
+body { margin: 0; --accent: #18475b; }
+body.company { --accent: #245b49; background: #f5f4ec; }
+.wrap { width: min(52rem, 100% - 2.5rem); margin-inline: auto; }
+header { background: var(--accent); color: white; }
+header .wrap { padding-block: 1.25rem; font-weight: 650; letter-spacing: .025em; }
+main { padding-block: 2.75rem; }
+h1, h2 { font-family: "Source Sans 3", system-ui, sans-serif; line-height: 1.15; }
+h1 { font-size: clamp(2rem, 5vw, 3.4rem); margin: .25rem 0 1rem; }
+.company h1, .company h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 500; }
+h2 { margin: 2.25rem 0 .75rem; font-size: 1.45rem; }
+p { max-width: 70ch; }
+.summary { font-size: 1.15rem; }
+dt { font-weight: 650; }
+dl > div { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; padding: .65rem 0; border-bottom: 1px solid #c7ceca; }
+dd { margin: 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: .65rem; text-align: left; border-bottom: 1px solid #c7ceca; }
+thead { background: #e6ede9; }
+td:last-child, thead th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+caption { text-align: left; margin-bottom: .6rem; }
+a { color: var(--accent); }
+footer { border-top: 1px solid #c7ceca; padding: 1rem 0; font-size: .9rem; }
+@media (max-width: 32rem) {
+  dl > div { grid-template-columns: 1fr; }
+}

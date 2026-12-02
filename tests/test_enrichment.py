@@ -1,7 +1,5 @@
 """Standalone enrichment evidence selection before connecting intake."""
 
-import os
-
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
@@ -87,11 +85,12 @@ def registry_research_model():
 @pytest.mark.asyncio
 async def test_enrichment_agent_returns_only_applicants_registry_record_for_same_name_businesses(
     registry_research_model,
+    mock_web_url,
 ):
     result = await enrichment.enrichment_agent(
         APPLICANT,
         model=registry_research_model,
-        web_base_url=os.environ.get("MOCK_WEB_URL", "http://mock-web"),
+        web_base_url=mock_web_url,
     )
 
     assert [record.source_id for record in result.registry_records] == [

@@ -1,31 +1,42 @@
-"""Search contract for the synthetic public portal and company websites."""
+"""Search behavior against the synthetic research directory over HTTP."""
 
-from underwriting import enrichment
+import pytest
+from httpx import AsyncClient
 
-COMPANY_QUERY = "Example Office Services New York"
-
-
-def test_search_finds_company_registry_entry():
-    results = enrichment.search_company_sources(COMPANY_QUERY)
-
-    assert "registry-ny-example-office-services" in {result.source_id for result in results}
+from underwriting.web_research import build_research_tools
 
 
-def test_search_finds_company_services_page():
-    results = enrichment.search_company_sources(COMPANY_QUERY)
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("query", "expected_source"),
+    [
+        pytest.param(
+            "Example Office Services New York", "registry-ny-example-office-services", id="registry"
+        ),
+        pytest.param(
+            "Example Office Services New York", "example-office-services-website", id="company"
+        ),
+        pytest.param(
+            "New York office services industry statistics",
+            "industry-statistics-ny-office-services",
+            id="industry",
+        ),
+    ],
+)
+async def test_search_discovers_relevant_publication(mock_web_url, query, expected_source):
+    async with AsyncClient(base_url=mock_web_url) as client:
+        search, _ = build_research_tools(client)
 
-    assert "example-office-services-website" in {result.source_id for result in results}
+        results = await search.ainvoke({"query": query})
+
+    assert expected_source in {result["source_id"] for result in results}
 
 
-def test_search_by_region_and_industry_finds_public_statistics():
-    query = "New York office services industry statistics"
+@pytest.mark.asyncio
+async def test_search_without_matching_terms_returns_no_sources(mock_web_url):
+    async with AsyncClient(base_url=mock_web_url) as client:
+        search, _ = build_research_tools(client)
 
-    results = enrichment.search_company_sources(query)
+        results = await search.ainvoke({"query": "zzznomatchingtermzzz"})
 
-    assert "industry-statistics-ny-office-services" in {result.source_id for result in results}
-
-
-def test_search_with_no_matching_terms_returns_no_sources():
-    results = enrichment.search_company_sources("zzznomatchingtermzzz")
-
-    assert list(results) == []
+    assert results == []

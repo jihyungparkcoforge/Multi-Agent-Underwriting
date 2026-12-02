@@ -1,12 +1,10 @@
-"""Search synthetic public sources and verify company identity."""
+"""Match business identities and review case evidence against insurer requirements."""
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal
-from xml.etree import ElementTree
 
+from httpx import AsyncClient
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelCallLimitMiddleware
 from langchain.agents.structured_output import ProviderStrategy
@@ -17,9 +15,8 @@ from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from underwriting.policy_search import POLICY_ID
-from underwriting.prompts import INSPECTION_REVIEW
-
-WEB_ROOT = Path(__file__).resolve().parents[2] / "data/mock/web"
+from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
+from underwriting.web_research import RegistryEntry, build_research_tools
 
 
 @dataclass(frozen=True)
@@ -39,32 +36,6 @@ def matching_sources(
 ) -> tuple[SourceRecord, ...]:
     """Select registry records matching both declared name and jurisdiction."""
     return tuple(record for record in candidates if record.identity == applicant)
-
-
-@dataclass(frozen=True)
-class SearchResult:
-    source_id: str
-    title: str
-    url: str
-    snippet: str
-
-
-def search_company_sources(query: str) -> list[SearchResult]:
-    """Rank the local catalog by distinct matching words, breaking ties by source ID."""
-    terms = set(re.findall(r"\w+", query.casefold()))
-    matches: list[tuple[int, SearchResult]] = []
-    for path in WEB_ROOT.glob("*/*.html"):
-        page = ElementTree.parse(path)
-        title = page.findtext("head/title", default="")
-        snippet = page.findtext("body/p", default="")
-        words = re.findall(r"\w+", f"{title} {snippet}".casefold())
-        score = len(terms.intersection(words))
-        if score:
-            url = f"http://mock-web/{path.relative_to(WEB_ROOT).as_posix()}"
-            matches.append((score, SearchResult(path.stem, title, url, snippet)))
-
-    matches.sort(key=lambda match: (-match[0], match[1].source_id))
-    return [result for _, result in matches]
 
 
 class InspectionEvidence(BaseModel):
@@ -110,3 +81,32 @@ async def review_inspections(
     if finding.status != (evidence.status if evidence else "unknown"):
         raise ValueError("Finding contradicts the available inspection evidence")
     return finding
+
+
+@dataclass(frozen=True)
+class EnrichmentResult:
+    registry_records: tuple[SourceRecord, ...]
+
+
+@traceable(name="enrichment_registry_research")
+async def enrichment_agent(
+    applicant: BusinessIdentity, *, model: BaseChatModel, web_base_url: str
+) -> EnrichmentResult:
+    async with AsyncClient(base_url=web_base_url, timeout=10) as client:
+        search, read = build_research_tools(client)
+        agent = create_agent(
+            model,
+            tools=[search, read],
+            system_prompt=REGISTRY_RESEARCH,
+            middleware=[ModelCallLimitMiddleware(run_limit=6, exit_behavior="error")],
+        )
+        request = f"Registered name: {applicant.company_name}\nJurisdiction: {applicant.state}"
+        state = await agent.ainvoke({"messages": [HumanMessage(content=request)]})
+
+    records = {}
+    for message in state["messages"]:
+        if isinstance(message, ToolMessage) and isinstance(message.artifact, RegistryEntry):
+            entry = message.artifact
+            identity = BusinessIdentity(entry.registered_name, entry.jurisdiction)
+            records[entry.source_id] = SourceRecord(entry.source_id, identity)
+    return EnrichmentResult(matching_sources(applicant, list(records.values())))

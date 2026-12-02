@@ -11,6 +11,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
+from underwriting.case_memory import CaseRun
 from underwriting.prompts import RISK_ASSESSMENT
 from underwriting.risk_scoring.policy import RiskEvidence, factor_points
 from underwriting.risk_scoring.rules import (
@@ -37,19 +38,26 @@ class RiskResult(FactorAssessment):
 
 @traceable(name="risk_scoring")
 async def risk_scoring_agent(
-    evidence: dict, *, company_id: str, as_of: date, model: BaseChatModel
+    evidence: dict,
+    *,
+    company_id: str,
+    as_of: date,
+    model: BaseChatModel,
+    case_run: CaseRun | None = None,
 ) -> RiskResult:
     record = RiskEvidence.model_validate(evidence)
     points = factor_points(record, company_id, as_of)
     case = {"application_date": as_of.isoformat(), "evidence": record.model_dump(mode="json")}
+    run = case_run or CaseRun()
     agent = create_agent(
         model,
-        tools=[get_scoring_rules],
+        tools=[get_scoring_rules, run.search_tool()],
         system_prompt=RISK_ASSESSMENT,
         response_format=ProviderStrategy(FactorAssessment),
         middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="error")],
     )
     state = await agent.ainvoke({"messages": [HumanMessage(json.dumps(case))]})
+    run.save_messages("risk_scoring", state["messages"])
     reviewed = {
         citation
         for message in state["messages"]

@@ -14,6 +14,7 @@ from langchain_core.tools import BaseTool
 from langsmith import traceable
 from pydantic import BaseModel, Field
 
+from underwriting.case_memory import CaseRun
 from underwriting.enrichment.policy_search import POLICY_ID
 from underwriting.enrichment.web_research import RegistryEntry, build_research_tools
 from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
@@ -56,17 +57,23 @@ class InspectionFinding(BaseModel):
     process_inputs=lambda inputs: {"evidence": inputs["evidence"]},
 )
 async def review_inspections(
-    evidence: InspectionEvidence | None, *, model: BaseChatModel, search: BaseTool
+    evidence: InspectionEvidence | None,
+    *,
+    model: BaseChatModel,
+    search: BaseTool,
+    case_run: CaseRun | None = None,
 ) -> InspectionFinding:
+    run = case_run or CaseRun()
     agent = create_agent(
         model,
-        tools=[search],
+        tools=[search, run.search_tool()],
         system_prompt=INSPECTION_REVIEW,
         response_format=ProviderStrategy(InspectionFinding),
         middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="error")],
     )
     record = evidence.model_dump_json() if evidence else "No inspection record was supplied."
     state = await agent.ainvoke({"messages": [HumanMessage(content=record)]})
+    run.save_messages("inspection_review", state["messages"])
     finding = state.get("structured_response")
     if not isinstance(finding, InspectionFinding):
         raise ValueError("Enrichment returned no inspection finding")
@@ -90,19 +97,25 @@ class EnrichmentResult:
 
 @traceable(name="enrichment_registry_research")
 async def enrichment_agent(
-    applicant: BusinessIdentity, *, model: BaseChatModel, web_base_url: str
+    applicant: BusinessIdentity,
+    *,
+    model: BaseChatModel,
+    web_base_url: str,
+    case_run: CaseRun | None = None,
 ) -> EnrichmentResult:
+    run = case_run or CaseRun()
     async with AsyncClient(base_url=web_base_url, timeout=10) as client:
         search, read = build_research_tools(client)
         agent = create_agent(
             model,
-            tools=[search, read],
+            tools=[search, read, run.search_tool()],
             system_prompt=REGISTRY_RESEARCH,
             middleware=[ModelCallLimitMiddleware(run_limit=6, exit_behavior="error")],
         )
         request = f"Registered name: {applicant.company_name}\nJurisdiction: {applicant.state}"
         state = await agent.ainvoke({"messages": [HumanMessage(content=request)]})
 
+    run.save_messages("enrichment", state["messages"])
     records = {}
     for message in state["messages"]:
         if isinstance(message, ToolMessage) and isinstance(message.artifact, RegistryEntry):

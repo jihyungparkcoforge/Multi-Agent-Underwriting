@@ -22,5 +22,6 @@ async def reasoning_model() -> AsyncIterator[ChatAnthropic]:
                     "client": sync_client,
                     "async_client": async_client,
                     "max_tokens": 2048,
+                    "thinking": {"type": "adaptive", "display": "summarized"},
                 }
             )

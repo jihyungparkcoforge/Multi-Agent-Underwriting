@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Literal
 
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
@@ -27,7 +28,7 @@ def _review(decision):
     )
 
 
-def _facts(score, activity="permitted", issues=()):
+def _facts(score, activity: Literal["permitted", "excluded", "unknown"] = "permitted", issues=()):
     return DecisionFacts(
         score=score, activity=activity, activity_source="verified-001", issues=issues
     )
@@ -92,3 +93,13 @@ async def test_recommendation_terminal_decision_leaves_no_ticket(run, score, act
     )
 
     assert result.ticket_id is None
+
+
+@pytest.mark.asyncio
+async def test_recommendation_rejects_unjustified_human_review_before_creating_database(run):
+    from contextlib import suppress
+
+    with suppress(ValueError):
+        await recommendation_agent(_facts(29), model=_review("escalate"), case_run=run)
+
+    assert not run.path.exists()

@@ -241,3 +241,25 @@ async def test_risk_scoring_returns_zero_when_no_factors_apply(verified_record):
     )
 
     assert result.score == 0
+
+
+@pytest.mark.asyncio
+async def test_risk_scoring_accepts_revenue_code_copied_from_supplied_rules(verified_record):
+    class _RuleReader(FakeMessagesListChatModel):
+        # Reproduce the live model's choice to copy the identifier from its policy input.
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            rules = json.loads(messages[0].text.splitlines()[-1])["rules"]
+            code = next(key for key in rules if key.endswith("revenue"))
+            self.responses = [
+                AIMessage(content=json.dumps({"factor_codes": [code], "reason": "Revenue band."}))
+            ]
+            return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
+
+    verified_record["financials"]["annual_revenue"] = "5000000"
+    model = _RuleReader(responses=[])
+
+    result = await risk_scoring.risk_scoring_agent(
+        verified_record, company_id="A", as_of=AS_OF, model=model
+    )
+
+    assert result.factor_codes == ["revenue"]

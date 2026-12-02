@@ -210,6 +210,12 @@ Assess five factors totaling 100 points. Activity exposure contributes no points
 | Annual revenue | Above zero through USD 4M: 0; above 4M through 7M: 5; above 7M through 18M: 10; above 18M: 15 | 15 |
 | Safety controls | Add 10 for each confirmed absent control: documented safety training/procedures; regular inspections/work records; incident reporting/corrective-action process | 30 |
 
+For each scorable case the risk agent calls `get_scoring_rules(metric_ids)` to retrieve all five
+versioned clauses together. The tool and Python scorer read the same
+[scoring policy](data/policy/commercial-gl-v1-scoring.json). The agent applies the clauses to
+the case evidence and proposes factor codes with a reason. Before accepting the assessment,
+code checks the tool results for all five clause IDs and records those IDs with the score.
+
 Code derives numeric factors, validates model-selected factor codes, and calculates the total. The LLM explains supported findings; it does not perform financial arithmetic. Revenue bands express this fictional product's preference for smaller businesses. Their rounded boundaries were informed by descriptive quartiles in the public Snorkel sample (80 unique business profiles: USD 3.9375M, 6.95M, 17.625M). The weights are educational policy assumptions. Do not tune these rules against benchmark answers. Define factor codes with risk-stage tests.
 
 Use annual revenue in USD for the latest completed fiscal year as of the application date. Verify the fiscal period and compare exact decimal amounts with the revenue thresholds. Zero revenue requires human review. Negative amounts and inconsistent periods are validation issues. Missing required revenue evidence requires escalation.

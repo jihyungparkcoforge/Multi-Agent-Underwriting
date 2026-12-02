@@ -1,12 +1,13 @@
 """Deterministic scoring for the fictional commercial-gl-v1 policy."""
 
-from bisect import bisect_left
 from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+
+from underwriting.risk_scoring.rules import band_points, scoring_policy
 
 Money = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
 ControlStatus = Literal["present", "absent", "unknown"]
@@ -77,20 +78,23 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         raise ValueError("Duplicate claim ID")
     if any(claim.occurred_on > as_of for claim in claims):
         raise ValueError("Claim occurrence is in the future")
-    window_start = _in_year(as_of, as_of.year - 3)
+    policy = scoring_policy()
+    window_start = _in_year(as_of, as_of.year - policy["claim_window_years"])
     losses = [
         claim.paid_amount + claim.outstanding_reserve
         for claim in claims
         if claim.claim_type == "general liability" and claim.occurred_on >= window_start
     ]
     points = {
-        "operating_experience": 0 if years >= 5 else 5 if years >= 2 else 10,
-        "claim_count": (0, 10, 18, 25)[min(len(losses), 3)],
-        "largest_loss": (5, 12, 20)[bisect_left((10000, 50000), max(losses))] if losses else 0,
-        "revenue": 5 * bisect_left((4000000, 7000000, 18000000), financials.annual_revenue),
+        "operating_experience": band_points("operating_experience", years),
+        "claim_count": band_points("claim_count", len(losses)),
+        "largest_loss": band_points("largest_loss", max(losses))
+        if losses
+        else policy["metrics"]["largest_loss"]["no_claims_points"],
+        "revenue": band_points("revenue", financials.annual_revenue),
     }
     for control, status in record.safety_controls.model_dump().items():
         if status == "unknown":
             raise ValueError(f"Unresolved safety control: {control}")
-        points[control] = 10 if status == "absent" else 0
+        points[control] = policy["metrics"]["safety_controls"]["points_by_status"][status]
     return points

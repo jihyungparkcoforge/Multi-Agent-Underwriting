@@ -3,13 +3,22 @@
 import json
 from datetime import date
 
+from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware
+from langchain.agents.structured_output import ProviderStrategy
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 from langsmith import traceable
 from pydantic import BaseModel, ConfigDict, Field
 
 from underwriting.prompts import RISK_ASSESSMENT
 from underwriting.risk_scoring.policy import RiskEvidence, factor_points
+from underwriting.risk_scoring.rules import (
+    POLICY_VERSION,
+    clause_id,
+    get_scoring_rules,
+    scoring_policy,
+)
 
 
 class FactorAssessment(BaseModel):
@@ -22,7 +31,8 @@ class FactorAssessment(BaseModel):
 class RiskResult(FactorAssessment):
     score: int
     source_id: str
-    policy_version: str = "commercial-gl-v1"
+    policy_version: str = POLICY_VERSION
+    reviewed_clauses: list[str]
 
 
 @traceable(name="risk_scoring")
@@ -32,11 +42,34 @@ async def risk_scoring_agent(
     record = RiskEvidence.model_validate(evidence)
     points = factor_points(record, company_id, as_of)
     case = {"application_date": as_of.isoformat(), "evidence": record.model_dump(mode="json")}
-    reply = await model.ainvoke([SystemMessage(RISK_ASSESSMENT), HumanMessage(json.dumps(case))])
-    assessment = FactorAssessment.model_validate_json(reply.text)
+    agent = create_agent(
+        model,
+        tools=[get_scoring_rules],
+        system_prompt=RISK_ASSESSMENT,
+        response_format=ProviderStrategy(FactorAssessment),
+        middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="error")],
+    )
+    state = await agent.ainvoke({"messages": [HumanMessage(json.dumps(case))]})
+    reviewed = {
+        citation
+        for message in state["messages"]
+        if isinstance(message, ToolMessage)
+        and message.name == get_scoring_rules.name
+        and message.status == "success"
+        for citation in (message.artifact or [])
+    }
+    required = [clause_id(metric) for metric in scoring_policy()["metrics"]]
+    if reviewed != set(required):
+        raise ValueError("Assessment requires all current scoring rules")
+    assessment = state.get("structured_response")
+    if not isinstance(assessment, FactorAssessment):
+        raise ValueError("Missing final risk assessment")
     expected = sorted(code for code, value in points.items() if value)
     if sorted(assessment.factor_codes) != expected:
         raise ValueError("Model factor codes contradict verified evidence")
     return RiskResult(
-        **assessment.model_dump(), score=sum(points.values()), source_id=record.source_id
+        **assessment.model_dump(),
+        score=sum(points.values()),
+        source_id=record.source_id,
+        reviewed_clauses=required,
     )

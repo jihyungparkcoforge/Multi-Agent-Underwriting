@@ -34,6 +34,7 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "--strict-config --strict-markers"
+markers = ["slow: exercises external resources", "eval: calls a paid model API"]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 

@@ -1,6 +1,7 @@
 """Standalone risk assessment under the fictional commercial liability policy."""
 
 import json
+import os
 from datetime import date
 
 import pytest
@@ -9,6 +10,7 @@ from langchain_core.messages import AIMessage
 from pydantic import ValidationError
 
 from underwriting import risk_scoring
+from underwriting.providers.foundry import reasoning_model
 from underwriting.risk_scoring.policy import RiskEvidence, factor_points
 
 AS_OF = date(2026, 12, 1)
@@ -261,3 +263,19 @@ async def test_risk_scoring_records_versioned_clauses_from_batch_lookup(verified
     )
 
     assert result.reviewed_clauses == [f"commercial-gl-v1#{metric}" for metric in METRICS]
+
+
+@pytest.mark.asyncio
+@pytest.mark.slow
+@pytest.mark.eval
+@pytest.mark.skipif(
+    os.getenv("RUN_LIVE_RISK") != "1" or not os.getenv("ANTHROPIC_FOUNDRY_API_KEY"),
+    reason="Set RUN_LIVE_RISK=1 and configure Foundry for a paid standalone check",
+)
+async def test_real_risk_scoring_returns_zero_for_boundary_case(verified_record):
+    async with reasoning_model() as model:
+        result = await risk_scoring.risk_scoring_agent(
+            verified_record, company_id="A", as_of=AS_OF, model=model
+        )
+
+    assert result.score == 0

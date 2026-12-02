@@ -1,0 +1,46 @@
+{
+  "version": "commercial-gl-v1",
+  "claim_window_years": 3,
+  "metrics": {
+    "operating_experience": {
+      "measure": "Completed years in business on the application date.",
+      "evidence": "Use the establishment date of the matched business. Check company identity and the observation date before using the record.",
+      "application": "Count anniversaries that have already occurred. A business established on February 29 reaches its anniversary on February 28 in a non-leap year. The day before an anniversary belongs to the previous completed year.",
+      "unresolved": "A future establishment date or another company's registry record cannot support a score.",
+      "upper_bounds_inclusive": [1, 4],
+      "points_by_band": [10, 5, 0]
+    },
+    "claim_count": {
+      "measure": "Number of unique general liability claims in the observation window.",
+      "evidence": "Use the matched company's claim ledger, complete through the application date. An explicitly complete empty ledger supports a count of zero.",
+      "application": "Use occurrence date. Include both the start of the policy's calendar-year window and the application date. Exclude other coverage types and earlier claims.",
+      "unresolved": "An incomplete ledger, duplicate claim ID or future occurrence date prevents scoring. Missing history cannot establish zero claims.",
+      "upper_bounds_inclusive": [0, 1, 2],
+      "points_by_band": [0, 10, 18, 25]
+    },
+    "largest_loss": {
+      "measure": "Largest individual USD liability loss among claims included in the claim count.",
+      "evidence": "Use paid amount and outstanding reserve from the same dated claim. Both components must be known and nonnegative.",
+      "application": "Add paid and reserved amounts separately for each claim, then take the maximum. Apply the bands when at least one claim qualifies, including a claim with a documented zero-dollar loss.",
+      "unresolved": "An unknown reserve cannot be treated as zero. Request complete claim evidence before accepting a score.",
+      "no_claims_points": 0,
+      "upper_bounds_inclusive": [10000, 50000],
+      "points_by_band": [5, 12, 20]
+    },
+    "revenue": {
+      "measure": "Positive annual USD revenue for the latest completed fiscal year as of the application date.",
+      "evidence": "Use the matched company's dated financial statement with a complete annual period and explicit currency.",
+      "application": "Compare the exact decimal amount to the upper bounds. An amount equal to a bound stays in that band. An amount one cent above it enters the next band.",
+      "unresolved": "Zero revenue requires review. Missing, negative, stale, non-USD or inconsistent financial evidence cannot support a complete score.",
+      "upper_bounds_inclusive": [4000000, 7000000, 18000000],
+      "points_by_band": [0, 5, 10, 15]
+    },
+    "safety_controls": {
+      "measure": "Points for each confirmed absent safety control.",
+      "evidence": "Use verified company-specific status for training_and_procedures, inspection_and_work_records and incident_reporting_and_corrective_action.",
+      "application": "Assess each control independently. Report the exact name of each absent control as a factor code. A single missing document does not establish absence.",
+      "unresolved": "Any unknown control prevents a complete score. Retain the unresolved control name for review.",
+      "points_by_status": {"present": 0, "absent": 10}
+    }
+  }
+}

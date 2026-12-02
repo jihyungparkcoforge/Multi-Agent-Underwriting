@@ -36,10 +36,33 @@ def verified_record():
     }
 
 
-def _assessment(codes):
+METRICS = ("operating_experience", "claim_count", "largest_loss", "revenue", "safety_controls")
+
+
+class _ScriptedChat(FakeMessagesListChatModel):
+    # Only the provider is scripted. LangChain still dispatches the real policy tool.
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+
+def _assessment(codes, metrics=METRICS):
     # Script only the model's factor selection. Evidence validation and scoring run normally.
     content = json.dumps({"factor_codes": codes, "reason": "Assessment from the submitted facts."})
-    return FakeMessagesListChatModel(responses=[AIMessage(content=content)])
+    responses = []
+    if metrics:
+        responses.append(
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "get_scoring_rules",
+                        "args": {"metric_ids": list(metrics)},
+                        "id": "policy",
+                    }
+                ],
+            )
+        )
+    return _ScriptedChat(responses=[*responses, AIMessage(content=content)])
 
 
 def _claim(identifier, occurred="2026-01-01", paid: str | None = "0", reserve="0"):
@@ -218,3 +241,23 @@ async def test_risk_scoring_sums_all_applicable_factors_for_repair_shop(verified
     )
 
     assert result.score == 42
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("metrics", [(), ("revenue",)], ids=["no-lookup", "partial-lookup"])
+async def test_risk_scoring_rejects_assessment_without_full_policy_lookup(verified_record, metrics):
+    model = _assessment([], metrics)
+
+    with pytest.raises(ValueError, match="scoring rules"):
+        await risk_scoring.risk_scoring_agent(
+            verified_record, company_id="A", as_of=AS_OF, model=model
+        )
+
+
+@pytest.mark.asyncio
+async def test_risk_scoring_records_versioned_clauses_from_batch_lookup(verified_record):
+    result = await risk_scoring.risk_scoring_agent(
+        verified_record, company_id="A", as_of=AS_OF, model=_assessment([])
+    )
+
+    assert result.reviewed_clauses == [f"commercial-gl-v1#{metric}" for metric in METRICS]

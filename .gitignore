@@ -39,6 +39,9 @@ dist/
 /local_submission/
 /tmp/
 
+# Local agent comparison experiments and their results
+/bench/
+
 # Editor and operating-system files
 .DS_Store
 ._*

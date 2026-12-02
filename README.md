@@ -1,8 +1,33 @@
 # Multi-Agent Underwriting
 
-A personal auto insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling.
+A commercial insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The project uses its own synthetic business applications, local enrichment records, and fictional underwriting rules. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling. Premium pricing and binding coverage are outside scope.
 
-The current repository contains the design and development configuration only. No agents or pipeline have been implemented. See [the project plan](plan.md) for the fictional policy, stage contracts, TDD sequence, and evidence requirements.
+Standalone PDF intake now validates documents and evidence-linked extraction
+through a Gemini adapter. All 105 unit tests pass, and one synthetic PDF live
+check returned 13/13 matching fields. This is a development smoke check, not a
+benchmark or a completed pipeline. See [PDF intake evidence](docs/evidence/intake-pdf/README.md).
+
+PDF submissions are limited to 10 MiB and 10 pages in total; encrypted or unreadable
+PDFs are rejected before calling the model. Set `GEMINI_API_KEY` in the ignored
+`.env`; `GEMINI_MODEL` defaults to `gemini-4-neon`. Run the standalone check:
+
+```bash
+PYTHONPATH=src uv run --locked --env-file .env python scripts/check_pdf_intake.py
+```
+
+The script sends the committed synthetic PDF, records usage and elapsed provider
+time, and writes results under ignored `artifacts/intake/`. It does not send
+expected answers. Provider errors are recorded without credential-bearing details.
+
+The [plan](plan.md) defines the planned simulated HTML search, private-record
+lookup, bounded rework, and Docker Compose packaging; these are not implemented.
+Older structured-input intake tests and red/green logs remain historical evidence.
+
+## Assignment and later benchmarking
+
+The [original assignment](docs/assignment.txt) is preserved verbatim for future reference. The required implementation uses project-owned mock data and demonstrates all four stages on at least three applications, followed by a separate retry-then-escalate failure demonstration.
+
+Snorkel UNDERWRITE is reserved for a later comparison in the ignored `bench/` directory. Its tasks and labels do not define the assignment's business policy or agent contracts. Before that experiment, verify access to the original tools, guidelines, and evaluation protocol. Do not describe an adapted experiment as a reproduction of the published benchmark.
 
 ## Development environment
 
@@ -45,6 +70,6 @@ As soon as any Python file is committed, CI runs lint, formatting, type checks, 
 
 ## Repository hygiene
 
-Keep local credentials, virtual environments, caches, coverage reports, and raw run artifacts out of Git. Use `artifacts/`, `logs/`, or `traces/` for local generated output. Review evidence for credentials before publishing selected logs or screenshots under `docs/evidence/`.
+Keep local credentials, virtual environments, caches, coverage reports, and raw run artifacts out of Git. Use `artifacts/`, `logs/`, or `traces/` for local generated output. Keep benchmark downloads, runners, and comparison results in the ignored `bench/` directory. Review evidence for credentials before publishing selected logs or screenshots under `docs/evidence/`.
 
 Mock JSON datasets, shared Markdown/PDF documents, and curated evidence remain trackable. The ignore rules deliberately avoid blanket exclusions for JSON, JSONL, or PDF files. Ignoring a file does not remove it from Git if it has already been tracked.

@@ -1,0 +1,3 @@
+*.pdf binary
+# Preserve verbatim pytest terminal captures.
+docs/evidence/**/*.txt -whitespace

@@ -1,0 +1,293 @@
+$ uv --cache-dir /tmp/underwriting-uv-cache run --locked --offline pytest tests/test_intake.py -v --tb=short --color=no
+
+============================= test session starts ==============================
+platform darwin -- Python 3.11.10, pytest-8.4.2, pluggy-1.7.0 -- /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/jpark/Documents/09_coforge/projects/Multi-Agent Underwriting
+configfile: pyproject.toml
+plugins: cov-7.1.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 33 items
+
+tests/test_intake.py::test_intake_returns_validated_vehicle_use[personal] FAILED [  3%]
+tests/test_intake.py::test_intake_returns_validated_vehicle_use[commute] FAILED [  6%]
+tests/test_intake.py::test_intake_returns_validated_vehicle_use[commercial] FAILED [  9%]
+tests/test_intake.py::test_intake_returns_validated_vehicle_use[unknown] FAILED [ 12%]
+tests/test_intake.py::test_intake_passes_the_original_application_to_the_model FAILED [ 15%]
+tests/test_intake.py::test_intake_preserves_the_original_application FAILED [ 18%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[no-issues] FAILED [ 21%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[missing-use] FAILED [ 24%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[conflicting-use] FAILED [ 27%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[accident-mismatch] FAILED [ 30%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[violation-mismatch] FAILED [ 33%]
+tests/test_intake.py::test_intake_preserves_allowed_issue_codes[four-distinct-codes] FAILED [ 36%]
+tests/test_intake.py::test_intake_preserves_the_model_explanation[short-explanation] FAILED [ 39%]
+tests/test_intake.py::test_intake_preserves_the_model_explanation[maximum-length-explanation] FAILED [ 42%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[vehicle_use] FAILED [ 45%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[issues] FAILED [ 48%]
+tests/test_intake.py::test_intake_rejects_missing_response_fields[reason] FAILED [ 51%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[unsupported-use-category] FAILED [ 54%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-use-category] FAILED [ 57%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-use-category] FAILED [ 60%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[issues-must-be-a-list] FAILED [ 63%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-issues] FAILED [ 66%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-issue] FAILED [ 69%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[unsupported-issue] FAILED [ 72%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[duplicate-issue] FAILED [ 75%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-explanation] FAILED [ 78%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-explanation] FAILED [ 81%]
+tests/test_intake.py::test_intake_rejects_invalid_response_fields[explanation-exceeds-limit] FAILED [ 84%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[malformed-json] FAILED [ 87%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[array-response] FAILED [ 90%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[null-response] FAILED [ 93%]
+tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[string-response] FAILED [ 96%]
+tests/test_intake.py::test_intake_rejects_model_generated_state_fields FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_intake_returns_validated_vehicle_use[personal] ______________
+tests/test_intake.py:52: in test_intake_returns_validated_vehicle_use
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+______________ test_intake_returns_validated_vehicle_use[commute] ______________
+tests/test_intake.py:52: in test_intake_returns_validated_vehicle_use
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+____________ test_intake_returns_validated_vehicle_use[commercial] _____________
+tests/test_intake.py:52: in test_intake_returns_validated_vehicle_use
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+______________ test_intake_returns_validated_vehicle_use[unknown] ______________
+tests/test_intake.py:52: in test_intake_returns_validated_vehicle_use
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+___________ test_intake_passes_the_original_application_to_the_model ___________
+tests/test_intake.py:63: in test_intake_passes_the_original_application_to_the_model
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________________ test_intake_preserves_the_original_application ________________
+tests/test_intake.py:75: in test_intake_preserves_the_original_application
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_____________ test_intake_preserves_allowed_issue_codes[no-issues] _____________
+tests/test_intake.py:106: in test_intake_preserves_allowed_issue_codes
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+____________ test_intake_preserves_allowed_issue_codes[missing-use] ____________
+tests/test_intake.py:106: in test_intake_preserves_allowed_issue_codes
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+__________ test_intake_preserves_allowed_issue_codes[conflicting-use] __________
+tests/test_intake.py:106: in test_intake_preserves_allowed_issue_codes
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_________ test_intake_preserves_allowed_issue_codes[accident-mismatch] _________
+tests/test_intake.py:106: in test_intake_preserves_allowed_issue_codes
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________ test_intake_preserves_allowed_issue_codes[violation-mismatch] _________
+tests/test_intake.py:106: in test_intake_preserves_allowed_issue_codes
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________ test_intake_preserves_allowed_issue_codes[four-distinct-codes] ________
+tests/test_intake.py:106: in test_intake_preserves_allowed_issue_codes
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________ test_intake_preserves_the_model_explanation[short-explanation] ________
+tests/test_intake.py:125: in test_intake_preserves_the_model_explanation
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+___ test_intake_preserves_the_model_explanation[maximum-length-explanation] ____
+tests/test_intake.py:125: in test_intake_preserves_the_model_explanation
+    result = await intake_agent(application, model=model)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+___________ test_intake_rejects_missing_response_fields[vehicle_use] ___________
+tests/test_intake.py:139: in test_intake_rejects_missing_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_____________ test_intake_rejects_missing_response_fields[issues] ______________
+tests/test_intake.py:139: in test_intake_rejects_missing_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_____________ test_intake_rejects_missing_response_fields[reason] ______________
+tests/test_intake.py:139: in test_intake_rejects_missing_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+____ test_intake_rejects_invalid_response_fields[unsupported-use-category] _____
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________ test_intake_rejects_invalid_response_fields[null-use-category] ________
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_____ test_intake_rejects_invalid_response_fields[non-string-use-category] _____
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+______ test_intake_rejects_invalid_response_fields[issues-must-be-a-list] ______
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+___________ test_intake_rejects_invalid_response_fields[null-issues] ___________
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________ test_intake_rejects_invalid_response_fields[non-string-issue] _________
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________ test_intake_rejects_invalid_response_fields[unsupported-issue] ________
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_________ test_intake_rejects_invalid_response_fields[duplicate-issue] _________
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+________ test_intake_rejects_invalid_response_fields[null-explanation] _________
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_____ test_intake_rejects_invalid_response_fields[non-string-explanation] ______
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+____ test_intake_rejects_invalid_response_fields[explanation-exceeds-limit] ____
+tests/test_intake.py:171: in test_intake_rejects_invalid_response_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+___ test_intake_rejects_responses_that_are_not_json_objects[malformed-json] ____
+tests/test_intake.py:190: in test_intake_rejects_responses_that_are_not_json_objects
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+___ test_intake_rejects_responses_that_are_not_json_objects[array-response] ____
+tests/test_intake.py:190: in test_intake_rejects_responses_that_are_not_json_objects
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+____ test_intake_rejects_responses_that_are_not_json_objects[null-response] ____
+tests/test_intake.py:190: in test_intake_rejects_responses_that_are_not_json_objects
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+___ test_intake_rejects_responses_that_are_not_json_objects[string-response] ___
+tests/test_intake.py:190: in test_intake_rejects_responses_that_are_not_json_objects
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+_______________ test_intake_rejects_model_generated_state_fields _______________
+tests/test_intake.py:201: in test_intake_rejects_model_generated_state_fields
+    await intake_agent(application, model=model)
+src/underwriting/intake.py:37: in intake_agent
+    raise NotImplementedError("Intake agent is not implemented")
+E   NotImplementedError: Intake agent is not implemented
+=========================== short test summary info ============================
+FAILED tests/test_intake.py::test_intake_returns_validated_vehicle_use[personal]
+FAILED tests/test_intake.py::test_intake_returns_validated_vehicle_use[commute]
+FAILED tests/test_intake.py::test_intake_returns_validated_vehicle_use[commercial]
+FAILED tests/test_intake.py::test_intake_returns_validated_vehicle_use[unknown]
+FAILED tests/test_intake.py::test_intake_passes_the_original_application_to_the_model
+FAILED tests/test_intake.py::test_intake_preserves_the_original_application
+FAILED tests/test_intake.py::test_intake_preserves_allowed_issue_codes[no-issues]
+FAILED tests/test_intake.py::test_intake_preserves_allowed_issue_codes[missing-use]
+FAILED tests/test_intake.py::test_intake_preserves_allowed_issue_codes[conflicting-use]
+FAILED tests/test_intake.py::test_intake_preserves_allowed_issue_codes[accident-mismatch]
+FAILED tests/test_intake.py::test_intake_preserves_allowed_issue_codes[violation-mismatch]
+FAILED tests/test_intake.py::test_intake_preserves_allowed_issue_codes[four-distinct-codes]
+FAILED tests/test_intake.py::test_intake_preserves_the_model_explanation[short-explanation]
+FAILED tests/test_intake.py::test_intake_preserves_the_model_explanation[maximum-length-explanation]
+FAILED tests/test_intake.py::test_intake_rejects_missing_response_fields[vehicle_use]
+FAILED tests/test_intake.py::test_intake_rejects_missing_response_fields[issues]
+FAILED tests/test_intake.py::test_intake_rejects_missing_response_fields[reason]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[unsupported-use-category]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-use-category]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-use-category]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[issues-must-be-a-list]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-issues]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-issue]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[unsupported-issue]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[duplicate-issue]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[null-explanation]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[non-string-explanation]
+FAILED tests/test_intake.py::test_intake_rejects_invalid_response_fields[explanation-exceeds-limit]
+FAILED tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[malformed-json]
+FAILED tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[array-response]
+FAILED tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[null-response]
+FAILED tests/test_intake.py::test_intake_rejects_responses_that_are_not_json_objects[string-response]
+FAILED tests/test_intake.py::test_intake_rejects_model_generated_state_fields
+============================== 33 failed in 0.15s ==============================
+
+Exit code: 1

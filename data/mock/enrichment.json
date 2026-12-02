@@ -1,0 +1,82 @@
+[
+  {
+    "company_id": "A",
+    "record_version": 1,
+    "source_id": "local-mock-A",
+    "observed_on": "2026-12-01",
+    "established_date": "2018-12-01",
+    "business_activity": "Remote administrative services only; no manufacturing or construction.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 750000,
+      "net_income": 90000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "B",
+    "record_version": 1,
+    "source_id": "local-mock-B",
+    "observed_on": "2026-12-01",
+    "established_date": "2023-12-01",
+    "business_activity": "Repairs household appliances in its workshop; no manufacturing or construction.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "B-1",
+          "occurred_on": "2025-06-15",
+          "claim_type": "general liability",
+          "paid_amount": 15000,
+          "outstanding_reserve": 5000
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 5000000,
+      "net_income": 350000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "absent",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "C",
+    "record_version": 1,
+    "source_id": "local-mock-C",
+    "observed_on": "2026-12-01",
+    "established_date": "2018-12-01",
+    "business_activity": "Installs and replaces roofs for commercial customers.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 750000,
+      "net_income": 90000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  }
+]

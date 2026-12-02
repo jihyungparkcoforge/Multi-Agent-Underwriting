@@ -1,161 +1,242 @@
-# Multi-Agent Underwriting Pipeline — Project Design and Development Plan
+# Multi-Agent Underwriting Pipeline — Project Design
 
 Date: 2026-12-01
 
-Status: Pre-implementation design baseline. Functional policies and development defaults are specified below. Deployment access and pricing must be verified before live runs. Development will follow test-driven development (TDD).
+This document specifies the target architecture, data contracts, fictional policy,
+and validation strategy. It is not a completion report. Implementation results
+and staged execution records are maintained in [docs/evidence/](docs/evidence/).
+The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt).
+The policy `commercial-gl-v1` is independent of Snorkel's underwriting rules.
 
 ## 1. Purpose and Scope
 
-Evaluate new personal auto insurance applications through intake → enrichment → risk scoring → recommendation. Each agent uses an LLM for its reasoning step. The final outcome is `approve`, `deny`, or `escalate`. Here, `escalate` means referring the application to a human underwriter for review.
+Build an English-language commercial insurance pipeline: intake → enrichment → risk scoring → recommendation. Each stage uses an LLM for its reasoning step. The final recommendation is `approve`, `deny`, or `escalate` to a human underwriter. Approval means a recommendation to proceed under the fictional product's underwriting rules, not an issued policy or a bound contract.
 
-- Limit each application to one driver, one vehicle, and one fictional insurance product.
-- Accept required structured fields plus free-text descriptions of vehicle use, accidents, and other relevant circumstances.
-- Retrieve vehicle information and driving/accident history from fixed local mock datasets.
-- Use fictional underwriting rules and synthetic data to validate behavior; this project does not reproduce a real insurer's underwriting policy.
-- Exclude premium calculation, post-accident coverage decisions, and claims settlement.
-- Exclude applicant follow-up and pause/resume workflows. Confirmed missing required information leads to denial after checking available sources; technical failures lead to escalation.
+The assignment uses project-owned mock business applications, enrichment records, and fictional underwriting rules. No external benchmark is a prerequisite for implementing or demonstrating the assignment. At least three complete applications must pass through all four stages, followed by a separate injected-failure demonstration.
 
-LLMs interpret narrative input, compare records, identify risk factors, and explain recommendations. Model-generated outputs remain small and task-specific. Application code owns record retrieval, identifiers, score calculation, state management, tracing, and validation.
+- Start with one company and one requested commercial general liability product per application.
+- Assess business operations, relevant history, and the fictional insurer's appetite and risk criteria.
+- Keep the data schema compatible with Snorkel's business-profile fields to support later evaluation through a separate future import adapter.
+- Commercial activity is normal input. It is not an automatic rejection condition.
+- Exclude premium pricing, binding coverage, and claims adjudication.
+- Keep product recommendations, policy limits, and deductibles as later benchmark extensions rather than requirements of the initial assignment pipeline.
+- Local business data and expected decisions are created independently of benchmark labels.
+
+Snorkel UNDERWRITE is a later external evaluation target in the ignored `bench/` directory. Shared field names do not imply shared business rules, equivalent task coverage, or directly comparable published scores. See [the data contract](docs/data-contract.md) for the mapping and evaluation boundary.
 
 ## 2. State and Memory Decision
 
-**Use shared state scoped to each case.**
+**Use shared state scoped to each case.** The workflow is sequential with bounded backward transitions. Shared state preserves source evidence, result validity, and counters when earlier work must be revisited.
 
-The default flow is sequential, but an agent can request additional work from an earlier stage when evidence is insufficient. Shared state keeps current evidence, result validity, and iteration counters in one case record. Message passing would be simpler for a strictly forward-only pipeline; this design also needs to invalidate and recompute downstream results after evidence changes.
-
-- Start with an in-memory state object per case. Recovery after a process restart is outside the current scope.
-- Do not share mutable case data across applications through a global state object.
-- Agent functions receive explicit inputs and return structured results. The orchestrator owns state updates and transitions.
-- Preserve the original application and retrieved source records. Keep model interpretations separate so they cannot overwrite source facts.
-- Associate each stage result with its evidence and input version. Invalidate downstream results when an upstream result changes.
-- Retain invalidated results in the audit history, but do not use them to support the final recommendation.
-
-Main fields in the case record:
+Agent functions receive explicit inputs and return small structured results. Use LangGraph’s `StateGraph` for orchestration. Each node calls an independently testable stage function and returns a partial update to the case record. Python conditional edges route rework requests using the stage result and remaining budget. Routing requires no model call. For enrichment, use LangChain’s built-in tool-calling agent with the scoped search and read tools. Count model calls made inside that agent toward the stage budget. Preserve original application and retrieved records separately from model interpretations. Never share mutable case records across applications. Start with in-memory state; restart persistence is outside scope.
 
 | Field | Purpose |
 |---|---|
-| `case_id`, `run_id` | Identify the application and execution |
-| `raw_application` | Preserve the original application unchanged |
-| `intake_result` | Normalized application data, missing fields, and inconsistencies |
-| `enrichment_result` | Retrieved facts, source IDs, and discrepancies between records |
-| `risk_result` | Validated risk factors with a score calculated by code |
-| `recommendation_result` | Recommendation, reasons, and supporting evidence |
+| `case_id`, `run_id`, `company_id` | Application-owned execution and business identity |
+| `source_documents` | Immutable submitted PDFs, code-owned IDs, hashes, page counts, and document roles |
+| `raw_application` | Original declarations extracted from PDFs, retaining source evidence |
+| `intake_result` | Extracted profile, field evidence, summary, and unresolved application issues |
+| `enrichment_result` | Matched source records, business classification, and discrepancies |
+| `risk_result` | Validated risk factors and code-calculated risk score |
+| `recommendation_result` | Decision, explanation, and supporting evidence |
 | `state_version`, per-stage input versions | Prevent reuse of stale conclusions |
-| `current_stage`, `case_status` | Track progress, completion, and required human review |
-| `rework_count`, per-call retry counters | Limit evidence rework separately from failure retries |
-| `events` | Trace every attempt and transition |
+| `current_stage`, `case_status` | Execution progress and terminal status |
+| `rework_count`, retry counters | Separate evidence rework from transient failures |
+| `events` | Trace attempts, transitions, and validation failures |
 
-This case record is maintained by application code. Agents receive only the relevant fields for their stage and never generate or rewrite the entire record. Identifiers, timestamps, versions, counters, and trace events are not part of the LLM output contract.
+When evidence changes, invalidate affected downstream results and rerun those stages. Retain invalidated results for audit but do not use them to justify the current decision. Identifiers, versions, counters, and trace events are generated by code, not by the LLM.
 
 ## 3. Agent Inputs and Outputs
 
-| Agent | Inputs | LLM reasoning | Small model-generated output |
-|---|---|---|---|
-| `intake_agent` | Structured application fields and a short applicant statement | Interpret vehicle use and identify missing or contradictory information | `vehicle_use`, `issues`, `reason` |
-| `enrichment_agent` | Intake result and mock records retrieved by code | Compare application statements with retrieved records | `issues`, `reason` |
-| `risk_scoring_agent` | Current application facts, enrichment findings, and a short risk-factor table | Identify supported risk factors and explain their relevance | `factor_codes`, `reason` |
-| `recommendation_agent` | Validated risk factors, calculated score, unresolved issues, and underwriting policy | Recommend approval, denial, or human review and explain why | `decision`, `reason` |
+| Agent | Input and responsibility | Small model output |
+|---|---|---|
+| `intake_agent` | Read submitted PDF pages; extract declarations, summarize operations, and identify uncertainty | `fields`, `evidence`, `business_summary`, `issues`, `reason` |
+| `enrichment_agent` | Search and read synthetic public sources; retrieve authorized private records; compare them with declarations | Evidence-linked findings, `issues`, `reason`, `needs_rework` |
+| `risk_scoring_agent` | Identify supported factors under the versioned fictional commercial policy | `factor_codes`, `reason`, `needs_rework` |
+| `recommendation_agent` | Recommend an outcome using validated factors, score, and explicit appetite rules | `decision`, `reason`, `needs_rework` |
 
-The output contracts follow these constraints:
+### 3.1 PDF intake contract
 
-- Use flat objects, short explanations, and small lists of predefined codes. Avoid nested evidence graphs or duplicated source records.
-- Use `vehicle_use` values `personal`, `commute`, `commercial`, or `unknown`. Delivery and rideshare use count as commercial, including occasional use.
-- Use issue codes `missing_vehicle_use`, `conflicting_vehicle_use`, `accident_history_mismatch`, and `violation_history_mismatch`. Other required-field problems are detected by code.
-- Validate structured application fields in code. The model does not need to regenerate driver IDs, vehicle IDs, or fields already supplied in structured form.
-- Retrieve mock records and attach their source identifiers in code. Enrichment interprets those records rather than generating replacement facts.
-- Calculate factor points and the total risk score in code. The risk agent identifies factors; it does not generate arithmetic or a separate scoring formula.
-- Include `needs_rework` as a boolean, defaulting to false, for enrichment, risk scoring, and recommendation. Reuse `reason` to explain the request; code determines the permitted destination from the current stage.
-- Limit `reason` to 300 characters, `issues` to four distinct allowed codes, and `factor_codes` to four distinct allowed codes. Each model output has at most four top-level fields.
-- For a rework response, recommendation may return `decision: null` and risk scoring may return an empty factor list. These are control responses, not accepted decisions or completed assessments.
-- Keep incomplete outputs out of accepted stage results. Unknown information must remain explicit rather than being filled with guessed values.
+- Input: one English application PDF, with optional supporting PDFs. Start with
+  short text PDFs and scanned pages; handwriting and severely degraded scans are
+  outside the initial acceptance set. Validate file type, readability, encryption,
+  and configured size/page limits before a model call. The submission limit is 10 MiB and 10 pages in total.
+- Code assigns document IDs and page numbers. The provider boundary receives the
+  PDFs or rendered page images and a fixed extraction schema. Never pass the
+  synthetic fixture's source JSON as hidden model input.
+- `fields`: a fixed object containing `company_name`, `company_description`,
+  `state`, `lob`, `annual_revenue`, `number_of_employees`, `total_payroll`,
+  `number_of_vehicles`, `building_construction`, `net_income`, `currency`,
+  `fiscal_year_start`, and `fiscal_year_end`. Every key is required; absent or
+  unresolved values are null. Monetary values are decimal strings, counts are
+  nonnegative integers (not booleans), and dates use ISO format. Negative net
+  income is valid. Do not infer USD, a fiscal year, or requested coverage.
+- `evidence`: entries with `field`, code-issued `document_id`, one-based `page`,
+  and a short verbatim `quote` (at most 300 characters). Every non-null field must
+  have supporting evidence. Conflicting candidates retain both source entries;
+  the unresolved field remains null. Evidence may reference only supplied pages.
+- `business_summary`: nonblank, at most 500 characters; preserve uncertainty.
+- `issues`: small records with `field` and one of `missing`, `conflicting`,
+  `ambiguous`, or `unreadable`; reject duplicate records and unknown fields/codes.
+- `reason`: at most 300 characters. Reject unexpected output fields and invalid
+  types. Code validates schema, ranges, document references, and evidence coverage.
+  Structural checks alone do not prove a quote is visually grounded; evaluate
+  source accuracy against independently reviewed PDF fixtures.
+- Code owns `case_id`, `run_id`, `company_id`, task (`appetite_check`), policy
+  version, and traces. Extracted identity is a declaration, not a verified match.
+  Preserve original documents separately from normalized values. Other products
+  are flagged as out of scope rather than silently mapped to general liability.
 
-Every agent must be callable and testable independently of the orchestrator. The agent function combines the validated model output with application-owned data to produce its stage result. Encode these contracts as schemas and failing tests before implementing the corresponding behavior.
+### 3.2 Extraction and retrieval model decision
 
-Code checks selected risk factors against the policy table and underlying facts, including unsupported, duplicated, or omitted required factors, before calculating a score. The recommendation must also pass policy validation before acceptance. Record validation failures in the trace rather than silently converting them into successful results.
+Keep the intake provider replaceable. Compare direct multimodal PDF extraction
+with specialist OCR followed by an LLM using the same documents and output
+contract. Gemini 4 Neon is the selected first implementation candidate. Selection does not imply superiority over specialist OCR or other VLMs. Measure exact
+field accuracy, missing-value handling, conflicts, evidence accuracy, total
+latency, and full cost (including OCR), with model/version and settings recorded.
+Use development fixtures for selection and separate held-out variations for the
+reported comparison; do not treat three demonstration cases as a broad benchmark.
 
-## 4. Normal Flow and Rework Requests
+Visual embedding models solve a different problem: finding relevant pages in a
+large document collection. They do not return the extracted application fields.
+Granite Embedding Vision R2 is an optional later retrieval experiment, not an
+intake replacement or an initial dependency. Its reported 35.3 pages/s is page
+encoding throughput on an H200, not end-to-end extraction throughput.
+Source: [IBM's model introduction](https://huggingface.co/blog/ibm-granite/granite-embedding-748m-vision-r2).
 
-Default sequence:
+Later stage schemas will be finalized with their standalone tests. Use flat outputs, short explanations, and small predefined code lists. Code attaches records and evidence IDs, checks applicable factors, calculates scores, and enforces policy consistency. Never have a model generate the complete case record. For rework responses, do not accept an incomplete score or recommendation as a final result.
+
+## 4. Normal Flow and Rework
 
 ```text
-Intake → Enrichment → Risk scoring → Recommendation → Policy validation → Result
+PDF submission → Intake → Enrichment → Risk scoring → Recommendation → Policy validation → Result
 ```
 
-Agents propose why rework is needed. They do not directly invoke another agent or change the execution position. The orchestrator executes only permitted transitions.
-
-| Backward transition | Permitted purpose |
+| Backward transition | Purpose |
 |---|---|
-| Enrichment → Intake | Recheck extraction omissions or interpretations against the original application |
-| Risk scoring → Enrichment | Retrieve or compare additional mock records needed for assessment |
-| Recommendation → Risk scoring | Reassess overlooked evidence or incorrectly applied risk factors |
+| Enrichment → Intake | Recheck business description or extraction against the original application |
+| Risk scoring → Enrichment | Revisit missing or conflicting business evidence |
+| Recommendation → Risk scoring | Reassess omitted or unsupported risk factors |
 
-A model requests rework with `needs_rework: true` and a short `reason`. The orchestrator maps the current stage to the permitted earlier stage in the table, checks that the request is actionable, and records the destination itself. Arbitrary routing and model-generated evidence identifiers are unnecessary.
+Agents request rework; the orchestrator selects only the permitted destination. Allow at most two backward transitions per case, counting each transition. Rerun invalidated downstream work. No arbitrary model-controlled routing or automatic restart after a terminal outcome.
 
-- Allow at most two backward transitions per case. Count each transition separately when moving back through multiple stages.
-- When rework cannot make progress, classify the cause: confirmed missing required information leads to `deny`; unresolved model interpretation or exhausted rework leads to `escalate`.
-- Check the raw application and relevant available mock sources before declaring information missing. Do not require an extra LLM call when code can establish absence.
-- Do not invent facts or ask the applicant for additional input. A timeout or failed lookup is not proof that a fact is missing.
-- Record an application/lookup discrepancy, use the designated authoritative record for scoring, and include the discrepancy in the final explanation. A discrepancy alone does not force escalation.
-- Rerun affected downstream stages when rework changes the result.
-- Do not automatically restart a case after a final outcome or referral has been recorded.
+For the assignment's complete-input demonstration, use the original application and local records to resolve uncertainty. Unresolved missing information, conflicting evidence, or exhausted rework goes to human review (`escalate`), not automatic denial. Technical failures also escalate after bounded recovery; failed lookup is not evidence of ineligibility.
 
-## 5. Application Data and Fictional Underwriting Policy
+A designated, correctly matched authoritative source may resolve a discrepancy. Preserve both values and explain the resolution. Never accept another company's record. Benchmark-specific user simulation and follow-up questions belong to the later benchmark runner and must follow its declared protocol.
 
-These rules are educational assumptions for a fictional product, not real insurance eligibility rules. No age, credit, medical, or demographic factors are used. Driving experience is measured from the license start date, not the applicant's age.
+### 4.1 User flow and execution boundary
 
-### 5.1 Application and mock data
+An underwriting operator submits a PDF application and optional supporting
+financial/history documents through the CLI. The system validates inputs,
+extracts declarations, gathers evidence, scores the case, and returns a result
+file and readable summary with the decision, reasons, score (when available),
+sources, and unresolved requirements. It also writes complete traces. Human
+review is a terminal handoff report; an interactive applicant conversation and
+an underwriter case-management UI are outside this increment.
 
-| Source | Fields | Ownership and validation |
+Rework requests identify the disputed field, evidence, and reason. Re-reading
+cannot supply facts absent from every source. Preserve earlier results for audit,
+invalidate dependent results, and escalate unresolved cases within the existing
+rework limit. Missing search results do not imply an ineligible company.
+
+### 4.2 Simulated web search and deployment
+
+Use two Docker Compose services, introduced incrementally:
+
+- `mock-web`: static synthetic company HTML pages and a deterministic search API.
+  `search_company_sources(query)` returns source IDs, titles, URLs, and snippets.
+  `read_source(source_id)` performs an actual HTTP fetch and HTML-to-text parsing.
+  Query terms must affect retrieval; do not hardcode final answers by case ID.
+- `underwriting`: the CLI pipeline, using external model APIs and the internal
+  `mock-web` network endpoint. Mount input PDFs read-only and output artifacts to
+  a writable volume; inject credentials at runtime, never into an image.
+
+The planned one-command demonstration is `docker compose up --build`, with a
+configured input and result destination. Final CLI syntax and container lifecycle
+will be defined with entry-point tests. Docker packaging does not replace
+standalone tests or justify connecting all four agents early.
+
+Public HTML fixtures cover company descriptions and synthetic registry entries,
+including dated and similarly named distractors. Private financial statements,
+claim histories, and safety records remain submitted documents or separately
+scoped internal lookup fixtures, not public website content. The policy KB is a
+predefined versioned insurer resource. Company facts are collected per case;
+there is no assumption that every possible applicant is already in a database.
+
+Agents choose queries and sources. Code controls the source catalog, permitted
+local URLs, identity checks, and bounded requests. Treat retrieved text as
+untrusted evidence, never instructions. Record queries, selected pages, HTTP
+outcomes, source dates, durations, and case-specific evidence. Explain the service
+as simulated web search over synthetic documents, not live internet research.
+Define tool-call limits and timeout behavior in enrichment TDD before integration.
+
+## 5. Project-Owned Data and Commercial Policy
+
+### 5.1 Input compatibility
+
+Use the English business-profile fields documented in [docs/data-contract.md](docs/data-contract.md). Internally use snake_case names. Preserve source IDs and original field values when importing external data. Application code performs type, range, and identity validation without silently coercing values.
+
+Keep three distinct resources:
+
+1. Business applications: synthetic PDFs containing supplied company information and requested LOB. Existing JSON fixtures are authoring specifications and evaluator references, not runtime intake inputs.
+2. Enrichment sources: public synthetic HTML and separate private records, with company identity and dated provenance. Existing JSON records are specifications for these sources.
+3. Versioned fictional policy: permitted activities, explicit exclusions, factor definitions, scoring weights, decision thresholds, and referral rules.
+
+Create these fixtures during their corresponding TDD stages. Do not assemble an entire working four-agent pipeline just to support a dataset. All application fixtures are project-owned synthetic examples, not Snorkel samples.
+
+Mock records may extend the shared business profile with facts required by our policy, such as business establishment date and dated liability claims. Store such facts in enrichment records rather than renaming a benchmark field to mean something different. Do not assume that an external benchmark supplies these extensions.
+
+### 5.2 Risk and decision semantics
+
+The following rules are project-owned educational assumptions, not an insurer's actual underwriting standards or a premium model. The agreed product covers office services, retail, and repair businesses. Manufacturing, roofing, structural construction, demolition, and work involving explosives are excluded activities. Any verified excluded activity takes precedence over an otherwise permitted primary business. Unlisted or ambiguous activities require human review rather than being assumed eligible.
+
+Assess six factors totaling 100 points. Activity exposure contributes no points; verified excluded activities remain a separate eligibility rule. These are educational scoring choices, not empirically calibrated insurance risk estimates.
+
+| Factor | Conditions and points | Maximum |
+|---|---|---:|
+| Operating experience | At least 5 completed years: 0; 2–4 years: 5; under 2 years: 10 | 10 |
+| Three-year liability claim count | 0: 0; 1: 10; 2: 18; at least 3: 25 | 25 |
+| Largest liability loss in the same window | No claims: 0; up to USD 10,000: 5; above USD 10,000 through USD 50,000: 12; above USD 50,000: 20 | 20 |
+| Annual revenue | Above zero through USD 4M: 0; above 4M through 7M: 5; above 7M through 18M: 10; above 18M: 15 | 15 |
+| Net profit margin | At least 10%: 0; at least 5% but below 10%: 5; at least 0% but below 5%: 10; below 0%: 15 | 15 |
+| Safety controls | Add 5 for each confirmed absent control: documented safety training/procedures; regular inspections/work records; incident reporting/corrective-action process | 15 |
+
+Code derives numeric factors, validates model-selected factor codes, and calculates the total. The LLM explains supported findings; it does not perform financial arithmetic. Revenue bands express this fictional product's preference for smaller businesses. Their rounded boundaries were informed by descriptive quartiles in the public Snorkel sample (80 unique business profiles: USD 3.9375M, 6.95M, 17.625M). Neither the assigned points nor the margin bands are learned or validated underwriting risk estimates. Margin bands are explicit project assumptions; Snorkel has no net-income field. Do not tune these rules against benchmark answers. Define factor codes with risk-stage tests.
+
+Financial records must supply `annual_revenue`, `net_income`, `fiscal_year_start`, and `fiscal_year_end` for the same completed fiscal year, in USD. `net_income` is signed and may be negative. Use exact decimal arithmetic and compare unrounded margins with thresholds. Revenue must be positive to compute margin; zero revenue makes margin undefined and requires review rather than division by zero or an invented margin. Negative revenue, inconsistent periods, or invalid monetary values are validation issues. Use the latest completed fiscal year as of the application date; missing required financial data requires escalation.
+
+Loss amount means paid amount plus outstanding reserve, measured as of the application date, for each claim in the observation window. Both components must be known and nonnegative. A claim with an unknown amount is not a zero-loss claim. Use the maximum per-claim amount, not the sum, for the severity factor. Record safety controls as present, absent, or unknown; unknown is not absence and prevents acceptance of a complete score. Payroll, staff, vehicle count, and construction remain profile context and do not independently add points.
+
+Use application date 2026-12-01 for the initial demonstrations. Calculate completed operating years from the establishment date (February 28 anniversary for a leap-day start in non-leap years). Count unique general-liability claims with occurrence dates from application date minus three calendar years through the application date, inclusive. A complete empty history means zero claims; a missing or stale history is unknown. Duplicate IDs, future dates, and mismatched company identity are source-integrity errors. Never count a tool failure as a missing-fact finding.
+
+Apply decision rules in this order:
+
+1. A verified exclusion supported by correctly matched evidence requires `deny`, regardless of score. Do not infer exclusions from missing data or a company name alone.
+2. Missing required facts, unresolved contradictions, unlisted activities, or invalid evidence require `escalate`. Technical failures follow bounded recovery first.
+3. For a complete, permitted application: score below 30 requires `approve`; score 30 or higher requires `escalate`. A high score alone never requires denial.
+
+The model cannot override these rules. Validate both selected factors and final recommendation against current evidence. An excluded application with complete facts can still receive a score for audit; its denial is justified by the exclusion, not that score. If facts are incomplete, leave the score unavailable. The three normal demonstrations below have complete records and execute all four agents, including recommendation and policy validation.
+
+### Mock case specifications
+
+Project-owned input fixtures are stored in `data/mock/`; evaluator-only expectations are in `evaluation/mock/`. They are synthetic specification examples, not Snorkel records or completed pipeline runs.
+
+| Case | Planned scenario | Score and outcome status |
 |---|---|---|
-| Application | `applicant_id`, `vehicle_id`, `annual_mileage`, `statement`; optional `declared_accidents`, `declared_violations` | IDs are nonempty strings. Mileage is a positive integer in miles/year. Optional declarations describe the same three-year history window and are nonnegative integers. Code rejects invalid types rather than coercing them silently. |
-| Driver record | `applicant_id`, `license_start_date` | Local mock source; code derives completed years of driving experience. |
-| Vehicle record | `vehicle_id`, `applicant_id`; optional `verified_use` | Local mock source verifies vehicle ownership. When provided, verified use takes precedence over the interpreted applicant statement. |
-| History record | `applicant_id`, `complete_through`, `accidents`, `violations` | Accident entries contain `event_id`, `date`, `at_fault`; violation entries contain `event_id`, `date`, `moving`. Code counts only at-fault accidents and moving violations. |
-| Execution context | `application_date`, `case_id`, `run_id`, policy version | Generated or supplied by application code, never by the LLM. Use a fixed date in tests and demonstrations. |
+| A | Established office-services business with complete history, financials, and safety records | 0 points → `approve` (8 years, no claims, USD 750,000 revenue, 12% margin, all controls present) |
+| B | Permitted repair business with documented liability losses and complete financials | 42 points → `escalate` (5 + 10 + 12 + 5 + 5 + 5) |
+| C | Verified roofing activity excluded by the fictional product | 0 audit points → `deny` solely under the roofing exclusion |
+| F | Complete facts from A; persistent injected risk-call timeout | No accepted score; retry then `escalate` |
 
-Use 2026-12-01 as the initial demonstration date. Count events from the date three calendar years earlier through the application date, inclusive. For a leap-day boundary, use February 28 when the target year is not a leap year. Reject future-dated or duplicate events and invalid record structures as data errors requiring escalation. History must be complete through the application date; a successful, complete empty history means zero events, while an absent history record means missing information.
+All three normal demonstrations execute all four agents. C has complete scoring facts and a valid audit score of zero, demonstrating that an eligibility exclusion overrides a low score.
 
-Required decision facts are valid applicant/vehicle identity, matched vehicle ownership, annual mileage, driving experience, a complete history record, and a known vehicle-use category. The statement supports use classification; an authoritative vehicle-use record can resolve an absent or ambiguous statement. Optional accident/violation declarations are not prerequisites for a decision.
+Enrichment records require company identity, establishment date, activity evidence, a complete dated liability-claim ledger with paid/reserved amounts, same-period financial statements, and the three safety-control statuses. Keep source IDs, versions, and observation dates in code-owned metadata. The matched registry, claims ledger, financial statements, and safety records are the designated authoritative sources. Preserve original declarations and explain resolutions; unresolved conflicts escalate.
 
-Local history overrides applicant declarations. Vehicle-use records, when present, override narrative interpretation. Preserve both values and explain discrepancies without applying an additional mismatch penalty. Never use a record belonging to another applicant or vehicle. A mismatched returned record is a data-integrity error, not evidence that the applicant is ineligible.
+Boundary tests must cover 2/5-year anniversaries, inclusive claim dates, 0/1/2/3 claims, USD 10,000/50,000 loss boundaries, each safety control, unknown amounts, zero revenue, negative income, mismatched financial periods, and USD 4M/7M/18M revenue and 0%/5%/10% margin thresholds. Test decision scores 29/30 independently. Verify exclusions separately from risk scores: a permitted high-risk business escalates rather than being denied solely on score.
 
-### 5.2 Risk factors and points
+### 5.3 Later external benchmark
 
-Calculate points from validated facts. The LLM selects applicable factor codes and explains them; code verifies that the selection matches the policy, then calculates the score. A zero-point category requires no factor code.
-
-| Factor | Condition | Code | Points |
-|---|---|---|---:|
-| Driving experience | Less than 2 completed years | `experience_under_2` | 20 |
-| Driving experience | At least 2 but less than 5 completed years | `experience_2_to_4` | 10 |
-| Driving experience | At least 5 completed years | — | 0 |
-| At-fault accidents in the last 3 years | Exactly 1 | `one_accident` | 20 |
-| At-fault accidents in the last 3 years | 2 or more | `multiple_accidents` | 40 |
-| Moving violations in the last 3 years | Exactly 1 | `one_violation` | 10 |
-| Moving violations in the last 3 years | 2 or more | `multiple_violations` | 20 |
-| Annual mileage | Up to and including 10,000 | — | 0 |
-| Annual mileage | Greater than 10,000 and at most 20,000 | `mileage_10k_to_20k` | 10 |
-| Annual mileage | Greater than 20,000 | `mileage_over_20k` | 20 |
-
-Zero accidents or violations contribute zero points. Use at most one code per factor category. The score is the sum of the four categories, ranging from 0 to 100. Commercial use is a separate exclusion and adds no points.
-
-### 5.3 Decision precedence
-
-Apply the following rules to verified facts:
-
-1. **Confirmed commercial use:** `deny` immediately, even when unrelated facts are missing. This includes delivery and rideshare use. Skip unnecessary downstream stages and record why they were skipped.
-2. **Confirmed missing or invalid required application information:** `deny` after checking the available original application and relevant mock sources. State what prevented assessment. Do not fabricate a risk score or present this as a high-risk finding.
-3. **Technical or source-integrity failure:** use the bounded recovery policy, then `escalate` if unresolved. Do not convert an unavailable service, malformed model response, or untrusted record into missing-information denial. If a commercial-use exclusion was already validly established, no further calls are needed.
-4. **Complete, validated facts:** apply the score bands below. If interpretation cannot be resolved within the rework/correction limits, `escalate` instead of accepting an unverified score.
-
-| Validated score | Outcome |
-|---|---|
-| 0–29 | `approve` |
-| 30–59 | `escalate` |
-| 60–100 | `deny` |
-
-Code owns all finalization checks. Reject unsupported, duplicated, or omitted required factors and recommendations that contradict the policy. Agreement between agents does not bypass these checks. Application data, state version, and supporting evidence must match the current case. A model explanation cannot override the validated outcome.
-
-Early denials and operational escalations are application-controlled terminal paths. They may skip remaining agents; record skipped stages rather than inventing outputs or token usage. The three primary demonstrations use complete personal-use applications so all four agents execute.
+The benchmark must retain its original questions, reference answers, task meanings, and evaluation protocol. Do not replace its labels with our fictional policy's outcomes. Start by auditing public resources and task coverage; expand beyond appetite screening through separate test-first increments only when needed. Missing resources for reproducing the benchmark do not block the assignment pipeline.
 
 ## 6. Failure Handling
 
@@ -163,7 +244,7 @@ Early denials and operational escalations are application-controlled terminal pa
 
 - Classify retryable failures, such as transient timeouts, and bound the number of retries.
 - Do not store malformed responses or failed policy validations as successful results. Allow one correction call with concise validation feedback; a second invalid response leads to `escalate`.
-- On retry exhaustion, record a `escalate` outcome with the failed stage and reason.
+- On retry exhaustion, record an `escalate` outcome with the failed stage and reason.
 - Do not continue recommendation using a failed risk result.
 - Allow at most three provider calls per stage visit, including transport retries and any correction call. A correction does not reset this budget.
 - Use a 30-second timeout per provider call and retry transient timeouts/connection failures after 1 second, then 2 seconds. Do not retry authentication or configuration errors.
@@ -177,7 +258,8 @@ After validating the normal four-stage flow, inject persistent timeouts into the
 Implement and verify tracing as soon as the first two agents are connected. Record the following for each call attempt:
 
 - `case_id`, `run_id`, stage/attempt IDs, and agent name.
-- Actual input and output, referenced records, and state versions.
+- Actual input and output, referenced records, and state versions. Retain PDF artifact hashes and page references rather than embedding binary files in JSONL.
+- Search/read tool inputs, outputs, HTTP outcomes, and durations; include OCR or retrieval usage/cost when those components are used.
 - Start/end timestamps and duration measured with a monotonic clock.
 - Model identifier and provider-reported input/output token usage, with cache-related usage separated when applicable.
 - Success, failure, or validation rejection; error type; and reasons for retries or backward transitions.
@@ -207,33 +289,26 @@ Tests should focus on one behavior, use parametrization for repeated inputs, and
 - Pass standalone unit tests with known inputs before connecting each agent.
 - Control LLM responses with fakes/mocks in unit tests. Distinguish real adapter/validation behavior from substituted external calls.
 - Also record standalone checks using the live LLM before connection. These are separate evidence from unit-test results.
-- Write tests for case isolation, handoff inputs, backward-transition limits, downstream invalidation, unsupported or missing risk factors, score boundaries, and contradictory recommendations before implementing those behaviors.
+- Write tests for case isolation, handoff inputs, backward-transition limits, downstream invalidation, unsupported or missing risk factors, commercial policy boundaries, and contradictory recommendations before implementing those behaviors.
 - Verify recovery after a timeout and referral after retry exhaustion. Include the exhaustion path in the required failure demonstration.
 - When CLI, configuration, or connection code is added, test its relevant normal, error, and cleanup behavior.
 
-Full-pipeline demonstrations:
+Full-pipeline demonstrations will use three project-owned business applications with complete enrichment records, specified in Section 5 to exercise `approve`, `deny`, and `escalate`. All four agents must execute for each primary demonstration. A separate case F injects persistent risk-call timeouts and demonstrates retry → `escalate` without crashing. Do not count F as one of the three normal applications.
 
-| Case | Mock facts at the demonstration date | Expected outcome |
-|---|---|---|
-| A | Personal use, 8 years of experience, no accidents/violations, 8,000 miles/year | Score 0 → `approve` |
-| B | Personal use, 1 year of experience, 2 at-fault accidents, 1 moving violation, 12,000 miles/year | Score 80 → `deny` |
-| C | Personal use, 3 years of experience, 1 at-fault accident, no violations, 8,000 miles/year | Score 30 → `escalate` |
-| F | Complete application; the risk call persistently times out | Retry → `escalate`, without crashing |
+The initial business fixtures are inputs, not labeled benchmark cases. Use the expected scores and decisions specified in Section 5 and independently review them when creating the fixtures. Do not choose policy thresholds to force agreement with a Snorkel reference answer.
 
-A–C each execute all four agents and have complete matching records. F is a separate injected-failure run, not a replacement for a primary demonstration. Include additional tests for commercial-use denial, confirmed missing-information denial, authoritative history overriding a declaration, and successful rework with downstream invalidation.
-
-Boundary tests cover exact driving anniversaries, the inclusive three-year history window, 10,000/20,000-mile thresholds, factor caps, and score-band boundaries. Test the decision function at 29/30 and 59/60 even though the initial factor table generates scores in multiples of ten. Keep live-model checks separate from controlled unit-test results.
+Boundary tests must cover the eventual numeric thresholds, record identity, conflicting business information, missing facts, rework, and contradictory recommendations. Preserve contemporaneous red and green evidence for each contract revision.
 
 ## 9. Implementation Sequence and Evidence
 
 Capture test failures, passing results, and integration runs at the stage when they occur. Each stage below follows the TDD cycle described in Section 8. Live model checks supplement deterministic tests and are recorded separately.
 
-1. Review and commit this design with basic project configuration **before implementation**. Verify deployment prerequisites before live checks.
-2. Write and run intake tests first, implement intake, refactor, and record a standalone live-call check.
-3. Write and run enrichment tests first, implement enrichment independently, refactor, and record its standalone live-call check.
-4. Write a failing two-stage handoff test, then **connect only Intake → Enrichment** and verify the actual handoff.
+1. Record the design and data contract before implementing the corresponding behavior. Verify deployment prerequisites before live checks.
+2. Create a small PDF fixture with independently checked field expectations and record failing standalone intake tests. Implement intake in a separate commit, refactor, configure the provider, and record a standalone live-call check. Keep comparative model evaluation separate from the required stage demonstration.
+3. Create synthetic public HTML and private-record fixtures; test search/read tools and enrichment independently before implementation. Add the mock-web container and runner packaging incrementally. Record a standalone enrichment live-call check before connecting agents.
+4. Write a failing two-stage handoff test, then **connect only Intake → Enrichment** in the first LangGraph workflow and verify the actual handoff.
 5. Write trace-content tests, then **add tracing while only these two stages are connected**. Capture input, output, duration, and usage.
-6. Write risk-factor and score-calculation tests, implement risk scoring independently, and check its live output. Then write the handoff test, connect the stage, and verify the three-stage trace.
+6. Freeze the fictional commercial policy and expected fixture outcomes, then write risk-factor and score-calculation tests and implement risk scoring independently, and check its live output. Then write the handoff test, connect the stage, and verify the three-stage trace.
 7. Write recommendation and policy-consistency tests, implement recommendation independently, and check its live output. Then write the handoff test, connect the stage, and verify the normal four-stage trace.
 8. Write failing tests for bounded rework, invalidation, and termination; implement those transitions and verify their behavior.
 9. After the normal flow works, write tests using injected failures; implement retry and referral handling, then capture retries followed by `escalate` without a crash.
@@ -263,10 +338,10 @@ Place staged development evidence in the corresponding sections. Record commit i
 |---|---|
 | Language and environment | Python 3.11, `uv`, committed lockfile |
 | Test and code checks | pytest, Ruff, Pyright; deterministic unit tests in CI |
-| Model integration | Anthropic through Azure AI Foundry; one deployment shared by all four agents |
-| Deployment selection | Required `FOUNDRY_MODEL` setting; record the underlying model/version in run metadata |
-| Model output | Structured output with the small contracts in Section 3; output token limit 512 per call |
-| Data and execution | Local synthetic JSON datasets; sequential CLI execution; no additional API server |
+| Model integration | Intake uses Gemini 4 Neon pending comparative evaluation; Anthropic through Azure AI Foundry remains the baseline for later reasoning stages |
+| Deployment selection | Provider-specific configuration after selection; retain `FOUNDRY_MODEL` for Foundry stages and record every actual model/version |
+| Model output | Structured contracts in Section 3; size intake output budget for fields and evidence during provider evaluation (512 is not assumed sufficient); later stages start at 512 |
+| Data and execution | PDF intake, synthetic HTML search service, separate private records, sequential CLI; Docker Compose packaging |
 | Trace storage | JSONL events plus a readable per-case terminal summary |
 | Backward transitions | At most 2 per case |
 | Provider calls | At most 3 per stage visit; one validation correction within that limit |
@@ -274,10 +349,10 @@ Place staged development evidence in the corresponding sections. Record commit i
 | Evaluation targets | 15 seconds and USD 0.02 per case; 100-case overnight batch estimate within 8 hours |
 | Development process | TDD with separate test and implementation commits; passing PR checks before merge |
 
-Keep provider configuration and credentials outside source control. Before the first live check, verify the configured deployment, structured-output support, and token accounting. Record the actual model identity and current applicable pricing source/date; do not infer a price from a deployment alias. Use the same model configuration for all three primary demonstrations, and document any later change.
+Keep provider configuration and credentials outside source control. Before the first live check, verify the configured deployment, structured-output support, and token accounting. Record the actual model identity and current applicable pricing source/date; do not infer a price from a deployment alias. Use the same per-stage model configurations for all three primary demonstrations, and document any later change.
 
 Initial setup files include `.gitignore`, `pyproject.toml`, the dependency lockfile, `.env.example` without secrets, and CI configuration. Setup must not pre-implement or connect all four agents. An empty test suite is not evidence of passing agent tests; document any temporary bootstrap CI behavior explicitly.
 
 For each development stage, commit the test first, record its expected failure, then commit the implementation and passing results. Open a PR for the completed stage and merge only after required checks pass. Preserve test/implementation commits using a merge commit rather than squash merging. Record contemporaneous commands and logs alongside commit identifiers.
 
-The design baseline precedes implementation. Results and performance measurements will be added only after the corresponding executions have been performed.
+Report results and performance measurements only after the corresponding executions, with links to dated evidence. Preserve earlier design revisions and test/implementation history rather than presenting later revisions as the original design.

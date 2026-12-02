@@ -19,4 +19,5 @@ class SourceRecord:
 def matching_sources(
     applicant: BusinessIdentity, candidates: Sequence[SourceRecord]
 ) -> tuple[SourceRecord, ...]:
-    raise NotImplementedError("Enrichment source matching is not implemented")
+    """Select registry records matching both declared name and jurisdiction."""
+    return tuple(record for record in candidates if record.identity == applicant)

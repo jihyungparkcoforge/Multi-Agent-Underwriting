@@ -20,3 +20,4 @@
 !mock_web/
 !mock_web/*.py
 !scripts/try_web_search.py
+!scripts/check_intake_enrichment.py

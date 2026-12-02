@@ -50,30 +50,25 @@ The tests require Docker with Compose and run without API keys.
 
 ## Run the lab with Docker Compose
 
-Set `GEMINI_API_KEY` in the local `.env`. From the project root, run:
+Set `GEMINI_API_KEY`, `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`,
+and `FOUNDRY_MODEL` in the local `.env`. From the project root, run:
 
 ```bash
 docker compose up --build --exit-code-from underwriting
 ```
 
-Compose serves the synthetic websites, waits for their health check, then runs
-the standalone PDF intake check against Gemini. The command stops the services
-when intake exits and returns its exit code. The report persists in
-`artifacts/intake/gemini-check.json`. During the run, query the synthetic search API at
-`http://localhost:8080/search?q=registration`. Set `MOCK_WEB_PORT` to change the host port.
+Gemini extracts the application PDF. LangGraph passes the validated company name and
+state to Foundry for registry research. The run prints the extracted identity, matched
+records, and run ID and saves them under `artifacts/handoff/`. Compose stops the services
+when the workflow exits. Set `MOCK_WEB_PORT` to change the search service's host port.
 Inside Compose, the enrichment tool queries `http://mock-web:8080/search` and reads
 result URLs from the independent `public-site` and `company-site` publishers.
 Only the mock service indexes fixture files. The agent accesses publications over HTTP.
 
 To capture the run in LangSmith, set `LANGSMITH_TRACING=true` and
 `LANGSMITH_API_KEY` in the local `.env` before running Compose. The default
-`LANGSMITH_PROJECT` is `multi-agent-underwriting`. Open the `underwriting_case`
-trace to see the intake stage and its Gemini calls, including correction attempts,
-latency, and provider-reported token usage. The hosted trace includes model
-inputs and outputs for the synthetic application.
-
-The [plan](plan.md) describes the upcoming HTTP search and enrichment handoff.
-The current run verifies web readiness and exercises intake independently.
+`LANGSMITH_PROJECT` is `multi-agent-underwriting`. Open the `intake_enrichment` trace for the printed run ID to inspect both stages,
+their inputs and outputs, durations, and model token usage.
 
 ## Assignment and later benchmarking
 

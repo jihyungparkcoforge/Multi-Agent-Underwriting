@@ -11,6 +11,7 @@ dependencies = [
     "langchain>=1,<2",
     "langchain-anthropic>=1.7.13",
     "langchain-google-genai>=4.5.4",
+    "langgraph>=1,<2",
     "langsmith>=0.16.5",
     "numpy>=2.4.6",
     "pydantic>=2.14.4",

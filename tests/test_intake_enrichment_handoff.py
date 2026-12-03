@@ -1,4 +1,5 @@
 import json
+import re
 from functools import partial
 from pathlib import Path
 
@@ -161,3 +162,84 @@ async def test_recommendation_receives_unresolved_coverage_issue(recommendation_
     facts = await recommendation_inputs()
 
     assert any("lob" in issue.lower() for issue in facts.issues)
+
+
+# ---------- case F: scoring provider timeouts ----------
+class _TimeoutChat(FakeMessagesListChatModel):
+    # Raise Foundry's SDK exception at the model boundary. Policy checks and graph nodes stay real.
+    failures_before_success: int | None
+    attempts: int = 0
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        from anthropic import APITimeoutError
+        from httpx2 import Request
+
+        self.attempts += 1
+        if self.failures_before_success is None or self.attempts <= self.failures_before_success:
+            raise APITimeoutError(request=Request("POST", "https://foundry.test/messages"))
+        return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
+
+
+@pytest.fixture
+def timeout_case(workflow_inputs):
+    from underwriting.recommendation import DecisionFacts, required_decision
+    from underwriting.recommendation.agent import Recommendation
+    from underwriting.risk_scoring import risk_scoring_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    # Echo the actual review issues supplied by the workflow so the test can observe their source.
+    async def recommend(facts: DecisionFacts):
+        return Recommendation(
+            decision=required_decision(facts),
+            reason="; ".join(facts.issues) or "Complete case.",
+            ticket_id=None,
+        )
+
+    async def run(failures_before_success: int | None):
+        model = _TimeoutChat(
+            failures_before_success=failures_before_success,
+            responses=[AIMessage(content='{"factor_codes":[],"reason":"No positive factors."}')],
+        )
+        stages = {**workflow_inputs, "scoring": partial(risk_scoring_agent, model=model)}
+        result = await run_recommendation_workflow(
+            **stages, records_path=ROOT / "data/enrichment.json", recommendation=recommend
+        )
+        return result, model.attempts
+
+    return run
+
+
+@pytest.mark.asyncio
+async def test_workflow_recovers_after_first_scoring_timeout(timeout_case):
+    result, _ = await timeout_case(failures_before_success=1)
+
+    assert result["recommendation_result"].decision == "approve"
+
+
+@pytest.mark.asyncio
+async def test_workflow_stops_after_three_scoring_timeouts(timeout_case):
+    _, attempts = await timeout_case(failures_before_success=None)
+
+    assert attempts == 3
+
+
+@pytest.mark.asyncio
+async def test_workflow_escalates_exhausted_scoring_timeout(timeout_case):
+    result, _ = await timeout_case(failures_before_success=None)
+
+    assert result["recommendation_result"].decision == "escalate"
+
+
+@pytest.mark.asyncio
+async def test_workflow_exhausted_scoring_timeout_has_no_accepted_score(timeout_case):
+    result, _ = await timeout_case(failures_before_success=None)
+
+    assert result["risk_result"] is None
+
+
+@pytest.mark.asyncio
+async def test_workflow_explains_scoring_timeout_in_review_reason(timeout_case):
+    result, _ = await timeout_case(failures_before_success=None)
+
+    reason = result["recommendation_result"].reason.lower()
+    assert re.search(r"(?=.*scoring)(?=.*(?:timeout|timed out))", reason, re.DOTALL)

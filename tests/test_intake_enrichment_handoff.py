@@ -324,3 +324,28 @@ async def test_missing_snapshot_writes_final_report_with_existing_review_ticket(
             (report["recommendation"]["ticket_id"],),
         ).fetchone()
     assert ticket == (report["recommendation"]["ticket_uuid"],)
+
+
+@pytest.mark.asyncio
+async def test_terminal_progress_shows_completed_stages_in_order(workflow_inputs, tmp_path):
+    from io import StringIO
+
+    from underwriting.case_memory import CaseRun
+    from underwriting.progress import TerminalProgress
+    from underwriting.recommendation.agent import Recommendation
+    from underwriting.workflow import run_recommendation_workflow
+
+    # Supply a known decision while exercising the real graph and its callback events.
+    async def approve(facts):
+        return Recommendation(decision="approve", reason="Verified evidence", ticket_id=None)
+
+    stream = StringIO()
+    await run_recommendation_workflow(
+        **workflow_inputs, records_path=ROOT / "data/enrichment.json",
+        recommendation=approve, case_run=CaseRun(path=tmp_path / "db"),
+        config={"callbacks": [TerminalProgress(stream)]},
+    )
+
+    assert [line.split("  ")[1] for line in stream.getvalue().splitlines() if line.startswith("DONE")] == [
+        "Intake", "Enrichment", "Risk scoring", "Recommendation",
+    ]

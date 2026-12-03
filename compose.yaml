@@ -33,7 +33,6 @@ services:
       mock-web:
         condition: service_healthy
     environment:
-      APPLICATION_PDF: ${APPLICATION_PDF:-office-services.pdf}
       MOCK_WEB_URL: http://mock-web:8080
       ANTHROPIC_FOUNDRY_RESOURCE: ${ANTHROPIC_FOUNDRY_RESOURCE:-}
       ANTHROPIC_FOUNDRY_API_KEY: ${ANTHROPIC_FOUNDRY_API_KEY:-}
@@ -42,7 +41,7 @@ services:
       LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-multi-agent-underwriting}
-      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-neon}
     volumes:
+      - ./config.toml:/app/config.toml:ro
       - ./artifacts:/app/artifacts

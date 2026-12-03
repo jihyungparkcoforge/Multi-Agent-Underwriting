@@ -5,8 +5,7 @@ A commercial insurance underwriting lab with four independently testable LLM age
 Standalone PDF intake now validates documents and evidence-linked extraction
 through a LangChain agent using Gemini. It chooses between validating a draft
 and rejecting the extraction with a reason. A failed validation allows one further turn. A live check with the earlier 13-field schema returned 13/13 matching fields.
-The current schema requests 12 fields. This is a development smoke check, not a
-benchmark or a completed pipeline. See [PDF intake evidence](docs/evidence/intake-pdf/README.md).
+The current schema requests 12 fields. This result documents the standalone intake checkpoint. See [PDF intake evidence](docs/evidence/intake-pdf/README.md).
 
 PDF submissions are limited to 10 MiB and 10 pages in total; encrypted or unreadable
 PDFs are rejected before calling the model. Set `GEMINI_API_KEY` in the ignored
@@ -50,18 +49,30 @@ The tests require Docker with Compose and run without API keys.
 
 ## Run the lab with Docker Compose
 
-Set `GEMINI_API_KEY`, `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`,
-and `FOUNDRY_MODEL` in the local `.env`. From the project root, run:
+Set `GEMINI_API_KEY`, `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`
+and `FOUNDRY_MODEL` in the local `.env`. From the repository root, run all four stages:
 
 ```bash
 docker compose up --build --exit-code-from underwriting
 ```
 
-The default case is A. Select another committed PDF by filename, for example:
+Edit [config.toml](config.toml) to change the default application filename or the
+as-of date used to select and score evidence. Compose mounts this file read-only.
+For a single run, pass options to the underwriting service:
 
 ```bash
-APPLICATION_PDF=example-repair-shop.pdf docker compose up --build --exit-code-from underwriting
+docker compose run --build --rm underwriting --application example-repair-shop.pdf
+docker compose run --build --rm underwriting --until enrichment
+docker compose run --build --rm underwriting --until scoring
+docker compose run --build --rm underwriting --simulate-scoring-timeout
 ```
+
+`--as-of YYYY-MM-DD` overrides the configured date. The two checkpoint runs write
+to `artifacts/handoff/` and `artifacts/scoring-handoff/`. The timeout demo requires
+the full workflow so it can create a human-review ticket. One-off Compose runs
+leave their dependency services available for the next case. Use `docker compose down`
+when finished. To inspect CLI options without starting services, run
+`docker compose run --build --rm --no-deps underwriting --help`.
 
 The [evaluation case inventory](evaluation/README.md) covers twenty synthetic businesses, including five designated policy edge cases.
 Docker renders each business's registry entry and company page from shared layouts and

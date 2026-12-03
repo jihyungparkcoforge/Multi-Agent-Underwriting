@@ -15,7 +15,7 @@ directly, so a second model was not required to approve human review.
 Run from the project root with the normal Compose credentials configured:
 
 ```bash
-docker compose run --build --rm underwriting /app/.venv/bin/python scripts/check_scoring_workflow.py --simulate-scoring-timeout
+docker compose run --build --rm underwriting --simulate-scoring-timeout
 ```
 
 A separate deterministic test exercises recovery after the first scoring timeout.

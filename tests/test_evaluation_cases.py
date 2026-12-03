@@ -15,8 +15,20 @@ EXPECTED = json.loads((ROOT / "evaluation/policy-cases.json").read_text())
 CASES = EXPECTED["cases"]
 
 
-def test_evaluation_contains_ten_distinct_companies():
-    assert len({case["company_id"] for case in CASES}) == 10
+def test_evaluation_contains_twenty_distinct_companies():
+    assert len({case["company_id"] for case in CASES}) == 20
+
+
+def test_evaluation_covers_five_named_policy_edges():
+    edges = {case["edge_case"] for case in CASES if "edge_case" in case}
+
+    assert edges == {
+        "inclusive-revenue-band",
+        "referral-threshold",
+        "mixed-activity-exclusion",
+        "unlisted-activity",
+        "claim-window-start",
+    }
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["company_id"] for c in CASES])

@@ -9,13 +9,17 @@ from string import Template
 def render(root: Path) -> None:
     layouts = Path(__file__).with_name("templates")
     publications = json.loads((root / "publishers.json").read_text())
-    for origin, layout, key in (
-        ("public", "registry.html", "registry_id"),
-        ("company", "company.html", "website_id"),
+    for origin, key, default, alternate in (
+        ("public", "registry_id", "registry.html", "registry-filing.html"),
+        ("company", "website_id", "company.html", "company-faq.html"),
     ):
-        template = Template((layouts / layout).read_text())
+        templates = {
+            "standard": Template((layouts / default).read_text()),
+            "alternate": Template((layouts / alternate).read_text()),
+        }
         (root / origin).mkdir(exist_ok=True)
         for company in publications:
+            template = templates[company.get("layout", "standard")]
             page = template.substitute({field: escape(value) for field, value in company.items()})
             (root / origin / f"{company[key]}.html").write_text(page)
 

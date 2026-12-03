@@ -293,5 +293,343 @@
       "inspection_and_work_records": "present",
       "incident_reporting_and_corrective_action": "present"
     }
+  },
+  {
+    "company_id": "L",
+    "activity_codes": [
+      "retail"
+    ],
+    "registry_source_id": "registry-mn-alder-paper-goods",
+    "record_version": 1,
+    "source_id": "local-mock-L",
+    "observed_on": "2026-12-01",
+    "established_date": "2016-03-15",
+    "business_activity": "Sells paper goods and drawing supplies in a downtown shop.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "L-1",
+          "occurred_on": "2023-11-30",
+          "claim_type": "general liability",
+          "paid_amount": 80000,
+          "outstanding_reserve": 0
+        },
+        {
+          "claim_id": "L-2",
+          "occurred_on": "2023-12-01",
+          "claim_type": "general liability",
+          "paid_amount": 2400,
+          "outstanding_reserve": 600
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 900000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "M",
+    "activity_codes": [
+      "repair"
+    ],
+    "registry_source_id": "registry-co-granite-pump-service",
+    "record_version": 1,
+    "source_id": "local-mock-M",
+    "observed_on": "2026-12-01",
+    "established_date": "2017-03-15",
+    "business_activity": "Services and repairs water pumps in a workshop.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "M-1",
+          "occurred_on": "2025-03-14",
+          "claim_type": "general liability",
+          "paid_amount": 11000,
+          "outstanding_reserve": 3500
+        },
+        {
+          "claim_id": "M-2",
+          "occurred_on": "2026-02-16",
+          "claim_type": "general liability",
+          "paid_amount": 3400,
+          "outstanding_reserve": 500
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 5200000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "N",
+    "activity_codes": [
+      "office_services"
+    ],
+    "registry_source_id": "registry-ks-prairie-filing-bureau",
+    "record_version": 1,
+    "source_id": "local-mock-N",
+    "observed_on": "2026-12-01",
+    "established_date": "2023-03-15",
+    "business_activity": "Prepares and files administrative records for local businesses.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 1700000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "O",
+    "activity_codes": [
+      "manufacturing"
+    ],
+    "registry_source_id": "registry-mi-flint-machine-works",
+    "record_version": 1,
+    "source_id": "local-mock-O",
+    "observed_on": "2026-12-01",
+    "established_date": "2016-03-15",
+    "business_activity": "Manufactures replacement machine housings for industrial customers.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "O-1",
+          "occurred_on": "2025-06-09",
+          "claim_type": "general liability",
+          "paid_amount": 4200,
+          "outstanding_reserve": 300
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 9000000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "P",
+    "activity_codes": [
+      "retail"
+    ],
+    "registry_source_id": "registry-md-pine-harbor-market",
+    "record_version": 1,
+    "source_id": "local-mock-P",
+    "observed_on": "2026-12-01",
+    "established_date": "2014-03-15",
+    "business_activity": "Operates a neighborhood grocery store and produce counter.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 12300000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "absent",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "Q",
+    "activity_codes": [
+      "repair"
+    ],
+    "registry_source_id": "registry-ut-summit-copier-repair",
+    "record_version": 1,
+    "source_id": "local-mock-Q",
+    "observed_on": "2026-12-01",
+    "established_date": "2022-03-15",
+    "business_activity": "Repairs commercial copiers and replaces worn printer components.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "Q-1",
+          "occurred_on": "2024-08-20",
+          "claim_type": "general liability",
+          "paid_amount": 45000,
+          "outstanding_reserve": 12000
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 3700000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "absent",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "R",
+    "activity_codes": [
+      "structural_construction"
+    ],
+    "registry_source_id": "registry-oh-valley-structural-builders",
+    "record_version": 1,
+    "source_id": "local-mock-R",
+    "observed_on": "2026-12-01",
+    "established_date": "2015-03-15",
+    "business_activity": "Builds structural steel frames for commercial properties.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 14200000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "S",
+    "activity_codes": [
+      "office_services"
+    ],
+    "registry_source_id": "registry-va-beacon-desktop-support",
+    "record_version": 1,
+    "source_id": "local-mock-S",
+    "observed_on": "2026-12-01",
+    "established_date": "2025-03-15",
+    "business_activity": "Provides remote administrative help desk and scheduling support.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 6100000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "T",
+    "activity_codes": [
+      "demolition"
+    ],
+    "registry_source_id": "registry-tx-red-bluff-demolition",
+    "record_version": 1,
+    "source_id": "local-mock-T",
+    "observed_on": "2026-12-01",
+    "established_date": "2018-03-15",
+    "business_activity": "Demolishes vacant commercial buildings under contract.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": []
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 11400000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "absent",
+      "incident_reporting_and_corrective_action": "present"
+    }
+  },
+  {
+    "company_id": "U",
+    "activity_codes": [
+      "repair"
+    ],
+    "registry_source_id": "registry-wi-birch-instrument-repair",
+    "record_version": 1,
+    "source_id": "local-mock-U",
+    "observed_on": "2026-12-01",
+    "established_date": "2018-03-15",
+    "business_activity": "Repairs string and woodwind instruments in a dedicated workshop.",
+    "history": {
+      "complete_through": "2026-12-01",
+      "claims": [
+        {
+          "claim_id": "U-1",
+          "occurred_on": "2025-01-10",
+          "claim_type": "general liability",
+          "paid_amount": 1800,
+          "outstanding_reserve": 200
+        },
+        {
+          "claim_id": "U-2",
+          "occurred_on": "2025-05-19",
+          "claim_type": "general liability",
+          "paid_amount": 2200,
+          "outstanding_reserve": 0
+        },
+        {
+          "claim_id": "U-3",
+          "occurred_on": "2026-04-10",
+          "claim_type": "general liability",
+          "paid_amount": 1500,
+          "outstanding_reserve": 300
+        }
+      ]
+    },
+    "financials": {
+      "fiscal_year_start": "2025-01-01",
+      "fiscal_year_end": "2025-12-31",
+      "annual_revenue": 980000,
+      "currency": "USD"
+    },
+    "safety_controls": {
+      "training_and_procedures": "present",
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "present"
+    }
   }
 ]

@@ -63,7 +63,7 @@ The default case is A. Select another committed PDF by filename, for example:
 APPLICATION_PDF=example-repair-shop.pdf docker compose up --build --exit-code-from underwriting
 ```
 
-The [evaluation case inventory](evaluation/README.md) covers ten synthetic businesses.
+The [evaluation case inventory](evaluation/README.md) covers twenty synthetic businesses, including five designated policy edge cases.
 Docker renders each business's registry entry and company page from shared layouts and
 public profile data. Private claims, financials, and expected outcomes stay outside the search index.
 

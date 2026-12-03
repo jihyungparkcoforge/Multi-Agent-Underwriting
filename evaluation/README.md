@@ -54,10 +54,37 @@ decisions were specified by hand; offline tests check them against the versioned
 | J | Cascade Outfitters | Permitted retail combined with excluded manufacturing | 15 | deny |
 | K | Delta Translation | Activity outside the policy list | 0 | escalate |
 
+Cases L through U bring the corpus to twenty companies. They use the filing-extract
+registry layout and the customer FAQ website layout. The first ten retain their
+original registry and company layouts.
+
+| Case | Business | Score | Expected |
+|---|---|---:|---|
+| L | Alder Paper Goods | 15 | approve |
+| M | Granite Pump Service | 35 | escalate |
+| N | Prairie Filing Bureau | 5 | approve |
+| O | Flint Machine Works | 25 | deny |
+| P | Pine Harbor Market | 20 | approve |
+| Q | Summit Copier Repair | 45 | escalate |
+| R | Valley Structural Builders | 10 | deny |
+| S | Beacon Desktop Support | 15 | approve |
+| T | Red Bluff Demolition | 20 | deny |
+| U | Birch Instrument Repair | 30 | escalate |
+
+### Five designated edge cases
+
+| Case | Policy boundary | Expected behavior |
+|---|---|---|
+| D | Exactly USD 4 million in annual revenue | The inclusive first revenue band contributes zero points. |
+| G | Exactly 30 risk points | A permitted business at the threshold goes to human review. |
+| J | Retail and manufacturing in the same verified record | The manufacturing exclusion takes precedence. |
+| K | Unlisted translation activity with zero points | The unknown activity requires human review. |
+| L | Claims one day before and exactly on the three-year window start | Exclude the USD 80,000 loss on Nov 30, 2023. Include the USD 3,000 loss on Dec 1, 2023, yielding 15 points. |
+
 Each input PDF is listed in `data/applications.json`. Docker builds two pages per
 company from `data/web/publishers.json` and the shared HTML layouts in
 `mock_web/templates/`. The New Jersey near-match and regional statistics page
 are additional search candidates. Policy labels are kept in this directory.
-The ten cases exercise the fictional rules; accuracy on this set measures only
+The twenty cases exercise the fictional rules; accuracy on this set measures only
 this synthetic sample. Each live evaluation should record its own trace and
 compare the returned score, decision and ticket status with the expected outcome.

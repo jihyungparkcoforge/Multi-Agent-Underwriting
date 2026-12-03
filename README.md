@@ -86,6 +86,8 @@ their inputs and outputs, durations, and model token usage.
 
 See the [case F failure demonstration](docs/evidence/scoring-timeout/README.md) for the replay command, terminal output, and retry trace.
 
+The [case cost and latency analysis](docs/evidence/cost-latency/README.md) reconciles three completed runs with published model rates and assesses interactive and overnight use.
+
 ## Assignment and later benchmarking
 
 The [original assignment](docs/assignment.txt) is preserved verbatim for future reference. The required implementation uses project-owned mock data and demonstrates all four stages on at least three applications, followed by a separate retry-then-escalate failure demonstration.

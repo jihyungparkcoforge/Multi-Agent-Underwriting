@@ -181,19 +181,24 @@ class _TimeoutChat(FakeMessagesListChatModel):
 
 
 @pytest.fixture
-def timeout_case(workflow_inputs):
+def timeout_case(workflow_inputs, tmp_path):
+    from unittest.mock import AsyncMock
+
+    from underwriting.case_memory import CaseRun
     from underwriting.recommendation import DecisionFacts, required_decision
     from underwriting.recommendation.agent import Recommendation
     from underwriting.risk_scoring import risk_scoring_agent
     from underwriting.workflow import run_recommendation_workflow
 
-    # Echo the actual review issues supplied by the workflow so the test can observe their source.
+    # Stand in for the normal recommendation stage after a successful scoring retry.
     async def recommend(facts: DecisionFacts):
         return Recommendation(
             decision=required_decision(facts),
             reason="; ".join(facts.issues) or "Complete case.",
             ticket_id=None,
         )
+
+    case_run = CaseRun("case-F", "timeout-test", tmp_path / "tickets.sqlite")
 
     async def run(failures_before_success: int | None):
         model = _TimeoutChat(
@@ -202,7 +207,11 @@ def timeout_case(workflow_inputs):
         )
         stages = {**workflow_inputs, "scoring": partial(risk_scoring_agent, model=model)}
         result = await run_recommendation_workflow(
-            **stages, records_path=ROOT / "data/enrichment.json", recommendation=recommend
+            **stages,
+            records_path=ROOT / "data/enrichment.json",
+            recommendation=recommend,
+            case_run=case_run,
+            retry_sleep=AsyncMock(),
         )
         return result, model.attempts
 
@@ -243,3 +252,18 @@ async def test_workflow_explains_scoring_timeout_in_review_reason(timeout_case):
 
     reason = result["recommendation_result"].reason.lower()
     assert re.search(r"(?=.*scoring)(?=.*(?:timeout|timed out))", reason, re.DOTALL)
+
+
+@pytest.mark.asyncio
+async def test_workflow_persists_open_ticket_after_scoring_timeout(timeout_case, tmp_path):
+    import sqlite3
+    from contextlib import closing
+
+    result, _ = await timeout_case(failures_before_success=None)
+
+    with closing(sqlite3.connect(tmp_path / "tickets.sqlite")) as db:
+        row = db.execute(
+            "SELECT case_id, run_id, status FROM review_tickets WHERE id = ?",
+            (result["recommendation_result"].ticket_id,),
+        ).fetchone()
+    assert row == ("case-F", "timeout-test", "open")

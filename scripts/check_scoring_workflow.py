@@ -10,6 +10,9 @@ from functools import partial
 from pathlib import Path
 from uuid import UUID
 
+from anthropic import APITimeoutError
+from httpx2 import Request
+from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.tracers.langchain import wait_for_all_tracers
 
 from underwriting.case_memory import CaseRun
@@ -23,7 +26,13 @@ from underwriting.risk_scoring import risk_scoring_agent
 from underwriting.workflow import run_recommendation_workflow, run_scoring_workflow
 
 
-async def main(include_recommendation: bool) -> None:
+class _TimeoutModel(FakeMessagesListChatModel):
+    # Only case F uses this model. Each scoring attempt raises the same SDK error as Foundry.
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        raise APITimeoutError(request=Request("POST", "https://foundry.test/messages"))
+
+
+async def main(include_recommendation: bool, simulate_timeout: bool) -> None:
     root = Path(__file__).resolve().parents[1]
     filename = os.environ.get("APPLICATION_PDF", "office-services.pdf")
     if Path(filename).name != filename or not filename.endswith(".pdf"):
@@ -36,6 +45,7 @@ async def main(include_recommendation: bool) -> None:
             workflow = (
                 partial(
                     run_recommendation_workflow,
+                    case_run=run,
                     recommendation=partial(recommendation_agent, model=foundry, case_run=run),
                 )
                 if include_recommendation
@@ -50,7 +60,11 @@ async def main(include_recommendation: bool) -> None:
                     case_run=run,
                     web_base_url=os.environ["MOCK_WEB_URL"],
                 ),
-                scoring=partial(risk_scoring_agent, model=foundry, case_run=run),
+                scoring=partial(
+                    risk_scoring_agent,
+                    model=_TimeoutModel(responses=[]) if simulate_timeout else foundry,
+                    case_run=run,
+                ),
                 records_path=root / "data/enrichment.json",
                 as_of=date(2026, 12, 1),
                 config={"run_id": UUID(run.run_id), "metadata": {"case_id": run.case_id}},
@@ -63,7 +77,7 @@ async def main(include_recommendation: bool) -> None:
         "run_id": str(UUID(run.run_id)),
         "company_name": fields["company_name"],
         "state": fields["state"],
-        "risk": result["risk_result"].model_dump(),
+        "risk": risk.model_dump() if (risk := result["risk_result"]) is not None else None,
         "registry_records": [
             asdict(record) for record in result["enrichment_result"].registry_records
         ],
@@ -81,4 +95,8 @@ async def main(include_recommendation: bool) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--recommendation", action="store_true")
-    asyncio.run(main(parser.parse_args().recommendation))
+    parser.add_argument("--simulate-scoring-timeout", action="store_true")
+    args = parser.parse_args()
+    asyncio.run(
+        main(args.recommendation or args.simulate_scoring_timeout, args.simulate_scoring_timeout)
+    )

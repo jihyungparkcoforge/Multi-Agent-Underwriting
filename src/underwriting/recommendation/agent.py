@@ -76,6 +76,12 @@ def _persist_ticket(run: CaseRun, facts: DecisionFacts, reason: str) -> int:
         ).fetchone()[0]
 
 
+def refer_scoring_failure(run: CaseRun, reason: str) -> Recommendation:
+    facts = DecisionFacts(score=None, activity="unknown", activity_source=None, issues=(reason,))
+    ticket_id = _persist_ticket(run, facts, reason)
+    return Recommendation(decision="escalate", reason=reason, ticket_id=ticket_id)
+
+
 @traceable(name="recommendation")
 async def recommendation_agent(
     facts: DecisionFacts, *, model: BaseChatModel, case_run: CaseRun

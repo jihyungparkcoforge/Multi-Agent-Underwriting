@@ -84,6 +84,8 @@ To capture the run in LangSmith, set `LANGSMITH_TRACING=true` and
 `LANGSMITH_PROJECT` is `multi-agent-underwriting`. Open the `underwriting_pipeline` trace for the printed run ID to inspect all four stages,
 their inputs and outputs, durations, and model token usage.
 
+See the [case F failure demonstration](docs/evidence/scoring-timeout/README.md) for the replay command, terminal output, and retry trace.
+
 ## Assignment and later benchmarking
 
 The [original assignment](docs/assignment.txt) is preserved verbatim for future reference. The required implementation uses project-owned mock data and demonstrates all four stages on at least three applications, followed by a separate retry-then-escalate failure demonstration.

@@ -341,11 +341,18 @@ async def test_terminal_progress_shows_completed_stages_in_order(workflow_inputs
 
     stream = StringIO()
     await run_recommendation_workflow(
-        **workflow_inputs, records_path=ROOT / "data/enrichment.json",
-        recommendation=approve, case_run=CaseRun(path=tmp_path / "db"),
+        **workflow_inputs,
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=approve,
+        case_run=CaseRun(path=tmp_path / "db"),
         config={"callbacks": [TerminalProgress(stream)]},
     )
 
-    assert [line.split("  ")[1] for line in stream.getvalue().splitlines() if line.startswith("DONE")] == [
-        "Intake", "Enrichment", "Risk scoring", "Recommendation",
+    assert [
+        line.split("  ")[1] for line in stream.getvalue().splitlines() if line.startswith("DONE")
+    ] == [
+        "Intake",
+        "Enrichment",
+        "Risk scoring",
+        "Recommendation",
     ]

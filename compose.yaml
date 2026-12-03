@@ -34,6 +34,7 @@ services:
         condition: service_healthy
     environment:
       MOCK_WEB_URL: http://mock-web:8080
+      NO_COLOR:
       ANTHROPIC_FOUNDRY_RESOURCE: ${ANTHROPIC_FOUNDRY_RESOURCE:-}
       ANTHROPIC_FOUNDRY_API_KEY: ${ANTHROPIC_FOUNDRY_API_KEY:-}
       FOUNDRY_MODEL: ${FOUNDRY_MODEL:-}

@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import json
 import os
+import sys
 import tomllib
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -22,6 +23,7 @@ from underwriting.case_memory import CaseRun
 from underwriting.enrichment import enrichment_agent
 from underwriting.intake import pdf_intake_agent
 from underwriting.intake.pdf import PdfDocument
+from underwriting.progress import TerminalProgress
 from underwriting.providers.foundry import reasoning_model
 from underwriting.providers.gemini import create_chat_model
 from underwriting.recommendation import recommendation_agent
@@ -85,7 +87,11 @@ async def _execute(
     gemini: BaseChatModel,
     foundry: BaseChatModel,
 ) -> RecommendationResult:
-    trace: RunnableConfig = {"run_id": UUID(case.run_id), "metadata": {"case_id": case.case_id}}
+    trace: RunnableConfig = {
+        "run_id": UUID(case.run_id),
+        "metadata": {"case_id": case.case_id},
+        "callbacks": [TerminalProgress(sys.stderr)],
+    }
     intake = partial(pdf_intake_agent, model=gemini)
     enrich = partial(
         enrichment_agent, model=foundry, case_run=case, web_base_url=os.environ["MOCK_WEB_URL"]
@@ -135,6 +141,7 @@ def _write_report(case: CaseRun, options: Options, result: RecommendationResult)
 async def run(options: Options) -> None:
     document = PdfDocument("application", (ROOT / "data/pdf" / options.pdf).read_bytes())
     case = CaseRun.for_application(document.content, options.date, ROOT / "artifacts/cases.sqlite3")
+    print(f"Underwriting {options.pdf} · {options.date}", file=sys.stderr, flush=True)
     gemini = create_chat_model()
     try:
         async with reasoning_model() as foundry:

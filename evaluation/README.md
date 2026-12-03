@@ -100,7 +100,7 @@ A's New Jersey namesake has a different experience band from the New York applic
 
 ### Checking the source disagreement in J
 
-Run the full workflow with `docker compose run --build --rm underwriting --application cascade-outfitters.pdf`. The report
+Run the full workflow with `docker compose run --build --rm underwriting --pdf cascade-outfitters.pdf`. The report
 under `artifacts/recommendation-handoff/` contains the validated application
 and website citations from Enrichment. Check the report on the host with
 `uv run python evaluation/check_discrepancy.py J <report.json>`.

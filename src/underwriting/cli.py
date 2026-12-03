@@ -37,39 +37,39 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @dataclass(frozen=True)
 class Options:
-    application: str
-    as_of: date
-    until: str
-    simulate_scoring_timeout: bool
+    pdf: str
+    date: date
+    stage: str
+    timeout: bool
 
 
 def parse_options(
     argv: list[str] | None = None, config_path: Path = ROOT / "config.toml"
 ) -> Options:
     parser = argparse.ArgumentParser(prog="underwriting", description=__doc__)
-    parser.add_argument("--application", metavar="FILE.pdf", help="PDF filename in data/pdf")
+    parser.add_argument("--pdf", metavar="FILE.pdf", help="PDF filename in data/pdf")
     parser.add_argument(
-        "--as-of",
+        "--date",
         metavar="YYYY-MM-DD",
         type=date.fromisoformat,
         help="Use evidence available on this date",
     )
     parser.add_argument(
-        "--until",
+        "--stage",
         choices=("enrichment", "scoring", "recommendation"),
         default="recommendation",
         help="Last stage to execute (default: recommendation)",
     )
     parser.add_argument(
-        "--simulate-scoring-timeout",
+        "--timeout",
         action="store_true",
-        help="Demonstrate scoring retries and human referral in the full workflow",
+        help="Simulate a scoring timeout to demonstrate retries and human referral",
     )
     args = parser.parse_args(argv)
     try:
         defaults = tomllib.loads(config_path.read_text())
-        filename = args.application if args.application is not None else defaults["application"]
-        cutoff = args.as_of or defaults["as_of"]
+        filename = args.pdf if args.pdf is not None else defaults["pdf"]
+        cutoff = args.date or defaults["date"]
     except (OSError, KeyError, tomllib.TOMLDecodeError) as exc:
         parser.error(f"Invalid configuration in {config_path}: {exc}")
     if (
@@ -77,12 +77,12 @@ def parse_options(
         or Path(filename).name != filename
         or not filename.endswith(".pdf")
     ):
-        parser.error("application must name a PDF in data/pdf")
+        parser.error("pdf must name a PDF in data/pdf")
     if type(cutoff) is not date:
-        parser.error("as_of must be a TOML date (YYYY-MM-DD)")
-    if args.simulate_scoring_timeout and args.until != "recommendation":
-        parser.error("--simulate-scoring-timeout requires the recommendation stage")
-    return Options(filename, cutoff, args.until, args.simulate_scoring_timeout)
+        parser.error("date must be a TOML date (YYYY-MM-DD)")
+    if args.timeout and args.stage != "recommendation":
+        parser.error("--timeout requires the recommendation stage")
+    return Options(filename, cutoff, args.stage, args.timeout)
 
 
 def _handoff_report(run: CaseRun, result: HandoffResult) -> dict:
@@ -104,7 +104,7 @@ class _TimeoutModel(FakeMessagesListChatModel):
 
 
 async def run(options: Options) -> None:
-    document = PdfDocument("application", (ROOT / "data/pdf" / options.application).read_bytes())
+    document = PdfDocument("application", (ROOT / "data/pdf" / options.pdf).read_bytes())
     web_url = os.environ["MOCK_WEB_URL"]
     artifacts = ROOT / "artifacts"
     case = CaseRun(path=artifacts / "cases.sqlite3")
@@ -114,26 +114,24 @@ async def run(options: Options) -> None:
         async with reasoning_model() as foundry:
             intake = partial(pdf_intake_agent, model=gemini)
             enrich = partial(enrichment_agent, model=foundry, case_run=case, web_base_url=web_url)
-            if options.until == "enrichment":
+            if options.stage == "enrichment":
                 handoff = await run_intake_enrichment(
                     [document], intake=intake, enrichment=enrich, config=trace
                 )
                 report = _handoff_report(case, handoff)
                 directory = "handoff"
             else:
-                score_model = (
-                    _TimeoutModel(responses=[]) if options.simulate_scoring_timeout else foundry
-                )
+                score_model = _TimeoutModel(responses=[]) if options.timeout else foundry
                 score = partial(risk_scoring_agent, model=score_model, case_run=case)
                 records = ROOT / "data/enrichment.json"
-                if options.until == "scoring":
+                if options.stage == "scoring":
                     scored = await run_scoring_workflow(
                         [document],
                         intake=intake,
                         enrichment=enrich,
                         scoring=score,
                         records_path=records,
-                        as_of=options.as_of,
+                        as_of=options.date,
                         config=trace,
                     )
                     report = _handoff_report(case, scored)
@@ -147,7 +145,7 @@ async def run(options: Options) -> None:
                         scoring=score,
                         recommendation=partial(recommendation_agent, model=foundry, case_run=case),
                         records_path=records,
-                        as_of=options.as_of,
+                        as_of=options.date,
                         config=trace,
                         case_run=case,
                     )

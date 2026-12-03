@@ -61,13 +61,13 @@ as-of date used to select and score evidence. Compose mounts this file read-only
 For a single run, pass options to the underwriting service:
 
 ```bash
-docker compose run --build --rm underwriting --application example-repair-shop.pdf
-docker compose run --build --rm underwriting --until enrichment
-docker compose run --build --rm underwriting --until scoring
-docker compose run --build --rm underwriting --simulate-scoring-timeout
+docker compose run --build --rm underwriting --pdf example-repair-shop.pdf
+docker compose run --build --rm underwriting --stage enrichment
+docker compose run --build --rm underwriting --stage scoring
+docker compose run --build --rm underwriting --timeout
 ```
 
-`--as-of YYYY-MM-DD` overrides the configured date. The two checkpoint runs write
+`--date YYYY-MM-DD` overrides the configured date. The two checkpoint runs write
 to `artifacts/handoff/` and `artifacts/scoring-handoff/`. The timeout demo requires
 the full workflow so it can create a human-review ticket. One-off Compose runs
 leave their dependency services available for the next case. Use `docker compose down`

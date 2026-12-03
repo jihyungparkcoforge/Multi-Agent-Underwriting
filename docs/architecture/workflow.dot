@@ -1,0 +1,42 @@
+// Render with Graphviz: dot -Tsvg workflow.dot -o workflow.svg
+digraph underwriting {
+  graph [rankdir=TB, newrank=true, splines=ortho, nodesep=.40, ranksep=.44,
+         bgcolor="white", pad=.22, fontname="Helvetica", fontsize=15];
+  node [shape=box, style="rounded,filled", color="#a2b3be", fillcolor="#f3f6f8",
+        fontcolor="#193549", fontname="Helvetica", fontsize=13, margin=".19,.12"];
+  edge [color="#526b7a", arrowsize=.72, penwidth=1.3];
+
+  pdf [label="Application PDF"];
+  sources [label="Registry and company sites\nPrivate underwriting records"];
+  policy [label="Underwriting policy"];
+  report [label="JSON decision report", fillcolor="#e6f3eb"];
+  ticket [shape=cylinder, label="SQLite review ticket", fillcolor="#e6f3eb"];
+
+  subgraph cluster_case {
+    label="LangGraph  ·  shared state per application";
+    style="rounded"; color="#92b5bc"; margin=18;
+    node [fillcolor="#e4f1f2", color="#63929c", width=2.45];
+    intake [label=<<B>Intake</B><BR/>Validate PDF extraction>];
+    enrich [label=<<B>Enrichment</B><BR/>Match dated evidence>];
+    score [label=<<B>Risk scoring</B><BR/>Verify factors and score>];
+    rec [label=<<B>Recommendation</B><BR/>Apply disposition rules>];
+    intake -> enrich -> score -> rec [penwidth=2];
+    score -> enrich [constraint=false, style=dashed, color="#9d603d", xlabel="Recheck evidence", fontname="Helvetica", fontsize=10];
+  }
+
+  correct [label="Correct invalid draft\nOnce", color="#be926f", fillcolor="#fbf2e9"];
+  retry [label="Retry scoring\nAfter 1 s, then 2 s", color="#be926f", fillcolor="#fbf2e9"];
+  {rank=same; intake; correct}
+  {rank=same; sources; enrich}
+  {rank=same; policy; score; retry}
+  {rank=same; report; ticket}
+
+  pdf -> intake;
+  sources -> enrich;
+  policy -> score;
+  policy -> rec;
+  intake -> correct [dir=both, color="#9d603d", style=dashed];
+  score -> retry [dir=both, color="#9d603d", style=dashed];
+  rec -> report;
+  rec -> ticket [xlabel="Human review only", fontname="Helvetica", fontsize=11];
+}

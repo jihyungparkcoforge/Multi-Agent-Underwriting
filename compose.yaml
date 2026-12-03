@@ -1,15 +1,13 @@
 services:
   public-site:
-    image: nginx:stable-alpine
-    volumes:
-      - ./data/web/public:/usr/share/nginx/html/public:ro
-      - ./data/web/site.css:/usr/share/nginx/html/site.css:ro
+    build:
+      context: .
+      target: public-site
 
   company-site:
-    image: nginx:stable-alpine
-    volumes:
-      - ./data/web/company:/usr/share/nginx/html/company:ro
-      - ./data/web/site.css:/usr/share/nginx/html/site.css:ro
+    build:
+      context: .
+      target: company-site
 
   mock-web:
     build:
@@ -18,8 +16,6 @@ services:
     environment:
       PUBLIC_ORIGIN: http://public-site/public
       COMPANY_ORIGIN: http://company-site/company
-    volumes:
-      - ./data/web:/publications:ro
     ports:
       - "127.0.0.1:${MOCK_WEB_PORT:-8080}:8080"
     depends_on:
@@ -38,6 +34,9 @@ services:
         condition: service_healthy
     environment:
       MOCK_WEB_URL: http://mock-web:8080
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      NO_COLOR:
       ANTHROPIC_FOUNDRY_RESOURCE: ${ANTHROPIC_FOUNDRY_RESOURCE:-}
       ANTHROPIC_FOUNDRY_API_KEY: ${ANTHROPIC_FOUNDRY_API_KEY:-}
       FOUNDRY_MODEL: ${FOUNDRY_MODEL:-}
@@ -45,7 +44,8 @@ services:
       LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-multi-agent-underwriting}
-      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-neon}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
     volumes:
+      - ./config.toml:/app/config.toml:ro
       - ./artifacts:/app/artifacts

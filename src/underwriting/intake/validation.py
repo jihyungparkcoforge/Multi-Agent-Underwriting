@@ -60,10 +60,12 @@ def validate_extraction(
     fields = extraction.fields.model_dump()
     if all(value is None for value in fields.values()):
         return "The draft contains no supported declarations.", None
+
     try:
         _validate_references(extraction, pages, fields)
     except IntakeValidationError as error:
         return str(error), None
+
     return "Extraction validated.", PdfIntakeResult(
         fields=MappingProxyType(fields),
         evidence=tuple(FieldEvidence(**item.model_dump()) for item in extraction.evidence),
@@ -85,9 +87,11 @@ def _validate_references(
         quote = " ".join(item.quote.split())
         if page and quote not in page:
             raise IntakeValidationError(f"{item.field} evidence quote was not found on cited page")
+
     issue_keys = [(item.field, item.code) for item in extraction.issues]
     if len(issue_keys) != len(set(issue_keys)):
         raise IntakeValidationError("issues contains duplicates")
+
     covered = {item.field for item in extraction.evidence}
     unresolved = {item.field for item in extraction.issues}
     for name, value in fields.items():

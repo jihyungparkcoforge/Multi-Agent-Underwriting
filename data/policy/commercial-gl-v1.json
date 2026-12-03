@@ -1,8 +1,0 @@
-{
-  "inspections": "Review regular inspections and work records. A written inspection procedure supports the existence of a procedure. Use dated inspection logs or an authoritative company record to establish the control's status. Missing, ambiguous, or conflicting inspection evidence is unknown. Only affirmative evidence that the control is absent supports absent.",
-  "training": "Verify documented safety training and procedures from the applicant's authorized safety records. Missing documentation leaves the control unknown.",
-  "incident-reporting": "Verify incident reporting and corrective action from the applicant's authorized records. Record confirmed presence, confirmed absence, or unknown.",
-  "revenue": "Verify annual revenue in USD for the latest completed fiscal year using dated financial records. Zero revenue requires human review. Missing or inconsistent financial evidence requires clarification.",
-  "claims": "Obtain a complete three-year general liability claim history with claim identifiers, occurrence dates, paid amounts and outstanding reserves. An empty complete ledger supports zero claims; an unavailable ledger leaves history unknown.",
-  "identity-and-operations": "Match the registered name and jurisdiction before accepting establishment dates or activity evidence. Compare advertised operations with declared activities and retain unresolved discrepancies."
-}

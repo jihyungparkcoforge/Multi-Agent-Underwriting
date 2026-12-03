@@ -38,6 +38,235 @@
       "score": 0,
       "decision": "deny",
       "exclusion": "roofing"
+    },
+    {
+      "company_id": "D",
+      "factor_points": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0,
+      "decision": "approve",
+      "edge_case": "inclusive-revenue-band"
+    },
+    {
+      "company_id": "E",
+      "factor_points": [
+        5,
+        10,
+        5,
+        5,
+        10
+      ],
+      "score": 35,
+      "decision": "escalate"
+    },
+    {
+      "company_id": "G",
+      "factor_points": [
+        10,
+        0,
+        0,
+        10,
+        10
+      ],
+      "score": 30,
+      "decision": "escalate",
+      "edge_case": "referral-threshold"
+    },
+    {
+      "company_id": "H",
+      "factor_points": [
+        0,
+        10,
+        5,
+        5,
+        0
+      ],
+      "score": 20,
+      "decision": "approve"
+    },
+    {
+      "company_id": "I",
+      "factor_points": [
+        0,
+        0,
+        0,
+        5,
+        0
+      ],
+      "score": 5,
+      "decision": "deny",
+      "exclusion": "manufacturing"
+    },
+    {
+      "company_id": "J",
+      "factor_points": [
+        0,
+        0,
+        0,
+        15,
+        0
+      ],
+      "score": 15,
+      "decision": "deny",
+      "edge_case": "mixed-activity-exclusion",
+      "exclusion": "manufacturing",
+      "expected_discrepancy": {
+        "activity": "manufacturing",
+        "subject": "pack frame",
+        "application_affirms": true,
+        "document_id": "application",
+        "page": 1,
+        "website_id": "cascade-outfitters-website",
+        "application_terms": [
+          "manufactur"
+        ],
+        "website_terms": [
+          "bought finished",
+          "resale only"
+        ]
+      }
+    },
+    {
+      "company_id": "K",
+      "factor_points": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0,
+      "decision": "escalate",
+      "edge_case": "unlisted-activity"
+    },
+    {
+      "company_id": "L",
+      "factor_points": [
+        0,
+        10,
+        5,
+        0,
+        0
+      ],
+      "score": 15,
+      "decision": "approve",
+      "edge_case": "claim-window-start"
+    },
+    {
+      "company_id": "M",
+      "factor_points": [
+        0,
+        18,
+        12,
+        5,
+        0
+      ],
+      "score": 35,
+      "decision": "escalate"
+    },
+    {
+      "company_id": "N",
+      "factor_points": [
+        5,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 5,
+      "decision": "approve"
+    },
+    {
+      "company_id": "O",
+      "factor_points": [
+        0,
+        10,
+        5,
+        10,
+        0
+      ],
+      "score": 25,
+      "decision": "deny",
+      "exclusion": "manufacturing"
+    },
+    {
+      "company_id": "P",
+      "factor_points": [
+        0,
+        0,
+        0,
+        10,
+        10
+      ],
+      "score": 20,
+      "decision": "approve"
+    },
+    {
+      "company_id": "Q",
+      "factor_points": [
+        5,
+        10,
+        20,
+        0,
+        10
+      ],
+      "score": 45,
+      "decision": "escalate"
+    },
+    {
+      "company_id": "R",
+      "factor_points": [
+        0,
+        0,
+        0,
+        10,
+        0
+      ],
+      "score": 10,
+      "decision": "deny",
+      "exclusion": "structural_construction"
+    },
+    {
+      "company_id": "S",
+      "factor_points": [
+        10,
+        0,
+        0,
+        5,
+        0
+      ],
+      "score": 15,
+      "decision": "approve"
+    },
+    {
+      "company_id": "T",
+      "factor_points": [
+        0,
+        0,
+        0,
+        10,
+        10
+      ],
+      "score": 20,
+      "decision": "deny",
+      "exclusion": "demolition"
+    },
+    {
+      "company_id": "U",
+      "factor_points": [
+        0,
+        25,
+        5,
+        0,
+        0
+      ],
+      "score": 30,
+      "decision": "escalate"
     }
   ],
   "failure_case": {

@@ -1,4 +1,4 @@
-"""Deterministic scoring for the fictional commercial-gl-v1 policy."""
+"""Deterministic scoring for the active commercial policy."""
 
 from bisect import bisect_left
 from calendar import monthrange
@@ -7,6 +7,9 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+
+from underwriting.policy import active_policy
+from underwriting.rework import EvidenceRecheck, RecheckRequested
 
 Money = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
 ControlStatus = Literal["present", "absent", "unknown"]
@@ -39,6 +42,7 @@ class SafetyControls(BaseModel):
 
 
 class RiskEvidence(BaseModel):
+    activity_codes: tuple[str, ...] = ()
     company_id: str
     source_id: str = Field(min_length=1)
     observed_on: date
@@ -46,6 +50,11 @@ class RiskEvidence(BaseModel):
     history: History
     financials: Financials
     safety_controls: SafetyControls
+
+
+def _band_points(metric: str, value: int | Decimal) -> int:
+    rule = active_policy()["metrics"][metric]
+    return rule["points_by_band"][bisect_left(rule["upper_bounds_inclusive"], value)]
 
 
 def _in_year(day: date, year: int) -> date:
@@ -57,6 +66,7 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         raise ValueError("Evidence belongs to a different company")
     if record.observed_on != as_of or record.history.complete_through != as_of:
         raise ValueError("Current evidence and a complete claim history are required")
+
     start = record.established_date
     if start > as_of:
         raise ValueError("Establishment date is in the future")
@@ -77,20 +87,34 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         raise ValueError("Duplicate claim ID")
     if any(claim.occurred_on > as_of for claim in claims):
         raise ValueError("Claim occurrence is in the future")
-    window_start = _in_year(as_of, as_of.year - 3)
+
+    policy = active_policy()
+    window_start = _in_year(as_of, as_of.year - policy["claim_window_years"])
     losses = [
         claim.paid_amount + claim.outstanding_reserve
         for claim in claims
         if claim.claim_type == "general liability" and claim.occurred_on >= window_start
     ]
+
     points = {
-        "operating_experience": 0 if years >= 5 else 5 if years >= 2 else 10,
-        "claim_count": (0, 10, 18, 25)[min(len(losses), 3)],
-        "largest_loss": (5, 12, 20)[bisect_left((10000, 50000), max(losses))] if losses else 0,
-        "revenue": 5 * bisect_left((4000000, 7000000, 18000000), financials.annual_revenue),
+        "operating_experience": _band_points("operating_experience", years),
+        "claim_count": _band_points("claim_count", len(losses)),
+        "largest_loss": _band_points("largest_loss", max(losses))
+        if losses
+        else policy["metrics"]["largest_loss"]["no_claims_points"],
+        "revenue": _band_points("revenue", financials.annual_revenue),
     }
+    if missing := policy["metrics"].keys() - points.keys() - {"safety_controls"}:
+        raise ValueError(f"No scoring implementation for: {sorted(missing)}")
+
     for control, status in record.safety_controls.model_dump().items():
         if status == "unknown":
-            raise ValueError(f"Unresolved safety control: {control}")
-        points[control] = 10 if status == "absent" else 0
+            raise RecheckRequested(
+                EvidenceRecheck(
+                    field="safety_controls",
+                    source_id=record.source_id,
+                    reason=f"Unresolved safety control: {control}",
+                )
+            )
+        points[control] = policy["metrics"]["safety_controls"]["points_by_status"][status]
     return points

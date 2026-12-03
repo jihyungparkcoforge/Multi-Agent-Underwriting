@@ -52,3 +52,6 @@ dist/
 *~
 
 # Keep uv.lock, .python-version, mock JSON data, and shared documents tracked.
+
+# Local codebase analysis
+.ua/

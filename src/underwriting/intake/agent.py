@@ -40,11 +40,15 @@ def prevent_conflicting_intake_actions(state: ModelCallLimitState, runtime: Runt
 
 def _validated_result(messages: Sequence[BaseMessage]) -> PdfIntakeResult:
     for message in messages:
-        if (
-            isinstance(message, AIMessage)
-            and message.response_metadata.get("finish_reason", "STOP") != "STOP"
-        ):
-            raise IntakeValidationError("Gemini did not produce a complete response")
+        if not isinstance(message, AIMessage):
+            continue
+        metadata = message.response_metadata
+        reason = metadata.get("finish_reason", metadata.get("stop_reason"))
+        if reason is None or reason in ("STOP", "end_turn", "stop_sequence"):
+            continue
+        if reason == "tool_use" and message.tool_calls:
+            continue
+        raise IntakeValidationError(f"Intake model did not produce a complete response ({reason})")
 
     for message in reversed(messages):
         if isinstance(message, ToolMessage):
@@ -64,20 +68,23 @@ def _validated_result(messages: Sequence[BaseMessage]) -> PdfIntakeResult:
             for doc in inputs["documents"]
         ]
     },
-    process_outputs=lambda result: result.as_report(),
+    process_outputs=lambda result: result.as_report() if result is not None else {},
 )
 async def pdf_intake_agent(
     documents: Sequence[PdfDocument], *, model: BaseChatModel
 ) -> PdfIntakeResult:
     pages = validate_documents(documents)
+
     agent = create_agent(
         model,
         tools=[validate_extraction, reject_extraction],
         system_prompt=prompts.INTAKE_EXTRACTION,
         middleware=[prevent_conflicting_intake_actions, ModelCallLimitMiddleware(run_limit=2)],
     )
+
     state = await agent.ainvoke(
         {"messages": [build_application_message(documents)]},
         config={"configurable": {"submitted_pages": pages}},
     )
+
     return _validated_result(state["messages"])

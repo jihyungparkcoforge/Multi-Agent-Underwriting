@@ -82,6 +82,31 @@ def payload() -> dict:
     return json.loads((ROOT / "evaluation/office-services-intake.json").read_text())
 
 
+def _fallback_turns(payload, final_reason):
+    # Reproduce the Anthropic adapter's stop reasons while running the real validation tool.
+    draft = _draft(payload, "initial")
+    draft.response_metadata = {"finish_reason": "tool_use"}
+    final = AIMessage(content="Done", response_metadata={"finish_reason": final_reason})
+    return ScriptedChat(responses=[draft, final])
+
+
+@pytest.mark.asyncio
+async def test_pdf_intake_accepts_validated_fallback_tool_result(document, payload):
+    model = _fallback_turns(payload, "end_turn")
+
+    result = await pdf_intake_agent([document], model=model)
+
+    assert result.fields["company_name"] == payload["fields"]["company_name"]
+
+
+@pytest.mark.asyncio
+async def test_pdf_intake_reports_truncated_fallback_turn(document, payload):
+    model = _fallback_turns(payload, "max_tokens")
+
+    with pytest.raises(IntakeValidationError, match="max_tokens"):
+        await pdf_intake_agent([document], model=model)
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("field_name", FIELD_NAMES)
 async def test_pdf_intake_returns_each_declared_field(document, payload, field_name):
@@ -153,6 +178,7 @@ async def test_pdf_intake_preserves_unresolved_issue_code(document, unresolved_r
         pytest.param("annual_revenue", "NaN", id="nonfinite-money"),
         pytest.param("annual_revenue", "-1.00", id="negative-revenue"),
         pytest.param("fiscal_year_end", "2025-02-30", id="invalid-calendar-date"),
+        pytest.param("fiscal_year_end", "20250131", id="noncanonical-calendar-date"),
         pytest.param("company_name", "   ", id="blank-company"),
     ],
 )
@@ -173,6 +199,7 @@ async def test_pdf_intake_rejects_invalid_field_values(document, payload, field_
         pytest.param("page", True, id="boolean-page"),
         pytest.param("quote", "Invented company", id="quote-absent-from-page"),
         pytest.param("quote", "", id="empty-quote"),
+        pytest.param("quote", "   ", id="whitespace-only-quote"),
         pytest.param("quote", "x" * 301, id="oversized-quote"),
         pytest.param("field", "case_id", id="unknown-field"),
     ],
@@ -295,33 +322,49 @@ async def test_pdf_intake_rejects_duplicate_document_ids(document, unused_model)
         await pdf_intake_agent([document, document], model=unused_model)
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("kind", ["encrypted", "too-many-pages", "too-many-bytes"])
-async def test_pdf_intake_rejects_unsupported_documents_before_model(document, unused_model, kind):
-    # Generate genuine PDFs to exercise parsing; only the external model is fake.
+def _blank_pdf(pages, *, encrypted=False):
     writer = PdfWriter()
-    for _ in range(11 if kind == "too-many-pages" else 1):
+    for _ in range(pages):
         writer.add_blank_page(width=612, height=792)
-    if kind == "encrypted":
+    if encrypted:
         writer.encrypt("test-password")
     stream = BytesIO()
     writer.write(stream)
-    content = stream.getvalue()
-    if kind == "too-many-bytes":
-        content = document.content + b" " * (10 * 1024 * 1024)
+    return stream.getvalue()
 
-    with pytest.raises(PdfInputError):
-        await pdf_intake_agent([PdfDocument("application", content)], model=unused_model)
+
+@pytest.fixture
+def unsupported_document(request, document):
+    if request.param == "too-many-bytes":
+        content = document.content + b" " * (10 * 1024 * 1024)
+    elif request.param == "too-many-pages":
+        content = _blank_pdf(11)
+    else:
+        content = _blank_pdf(1, encrypted=True)
+    return PdfDocument("application", content)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("unsupported_document", "reason"),
+    [
+        pytest.param("encrypted", "Encrypted documents", id="encrypted"),
+        pytest.param("too-many-pages", "10 page limit", id="too-many-pages"),
+        pytest.param("too-many-bytes", "10 MiB size limit", id="too-many-bytes"),
+    ],
+    indirect=["unsupported_document"],
+)
+async def test_pdf_intake_rejects_unsupported_documents_before_model(
+    unsupported_document, reason, unused_model
+):
+    with pytest.raises(PdfInputError, match=reason):
+        await pdf_intake_agent([unsupported_document], model=unused_model)
 
 
 @pytest.mark.asyncio
 async def test_pdf_intake_applies_page_limit_across_all_documents(unused_model):
-    writer = PdfWriter()
-    for _ in range(6):
-        writer.add_blank_page(width=612, height=792)
-    stream = BytesIO()
-    writer.write(stream)
-    documents = [PdfDocument(name, stream.getvalue()) for name in ("one", "two")]
+    content = _blank_pdf(6)
+    documents = [PdfDocument("one", content), PdfDocument("two", content)]
 
     with pytest.raises(PdfInputError, match="page"):
         await pdf_intake_agent(documents, model=unused_model)
@@ -429,3 +472,35 @@ async def test_pdf_intake_rejects_draft_without_any_supported_declaration(docume
 
     with pytest.raises(IntakeValidationError, match="no supported declarations"):
         await pdf_intake_agent([document], model=_scripted_drafts(payload))
+
+
+@pytest.mark.asyncio
+async def test_intake_rejects_reported_value_marked_unresolved(document, payload):
+    payload["issues"].append({"field": "annual_revenue", "code": "ambiguous"})
+
+    with pytest.raises(IntakeValidationError, match="annual_revenue must be null when unresolved"):
+        await pdf_intake_agent([document], model=_scripted_drafts(payload))
+
+
+@pytest.mark.asyncio
+async def test_intake_requires_explanation_for_unknown_revenue(document, payload):
+    payload["fields"]["annual_revenue"] = None
+
+    with pytest.raises(IntakeValidationError, match="annual_revenue requires an unresolved issue"):
+        await pdf_intake_agent([document], model=_scripted_drafts(payload))
+
+
+@pytest.mark.asyncio
+async def test_intake_rejects_whitespace_summary(document, payload):
+    payload["business_summary"] = "  "
+
+    with pytest.raises(IntakeValidationError, match="business_summary must not be blank"):
+        await pdf_intake_agent([document], model=_scripted_drafts(payload))
+
+
+@pytest.mark.asyncio
+async def test_intake_rejects_pdf_with_no_pages(unused_model):
+    document = PdfDocument("application", _blank_pdf(0))
+
+    with pytest.raises(PdfInputError, match="at least one page"):
+        await pdf_intake_agent([document], model=unused_model)

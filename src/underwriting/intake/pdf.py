@@ -25,6 +25,7 @@ def validate_documents(documents: Sequence[PdfDocument]) -> dict[tuple[str, int]
         raise PdfInputError("At least one document is required")
     if sum(len(document.content) for document in documents) > 10 * 1024 * 1024:
         raise PdfInputError("Submitted PDFs exceed the 10 MiB size limit")
+
     pages: dict[tuple[str, int], str] = {}
     for document in documents:
         if not document.document_id.strip() or (document.document_id, 1) in pages:
@@ -38,6 +39,7 @@ def validate_documents(documents: Sequence[PdfDocument]) -> dict[tuple[str, int]
                 raise PdfInputError("document must contain at least one page")
             if len(pages) + count > 10:
                 raise PdfInputError("Submitted PDFs exceed the 10 page limit")
+
             for number, page in enumerate(reader.pages, start=1):
                 # Embedded images may contain declarations absent from the PDF text layer.
                 text = "" if page.images.keys() else " ".join((page.extract_text() or "").split())

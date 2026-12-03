@@ -23,3 +23,18 @@ async def test_reasoning_model_targets_foundry_resource(deployment):
         host = model.async_client.base_url.host if model.async_client else None
 
     assert host == "test-insurer.services.ai.azure.com"
+
+
+@pytest.mark.asyncio
+async def test_reasoning_model_requests_readable_thinking_summaries(deployment):
+    async with reasoning_model() as model:
+        assert model.thinking == {"type": "adaptive", "display": "summarized"}
+
+
+@pytest.mark.asyncio
+async def test_foundry_requires_configured_deployment(monkeypatch):
+    monkeypatch.delenv("FOUNDRY_MODEL", raising=False)
+
+    with pytest.raises(ValueError, match="Set FOUNDRY_MODEL"):
+        async with reasoning_model():
+            pass

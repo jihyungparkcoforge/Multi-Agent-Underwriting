@@ -1,0 +1,24 @@
+Risk scoring timeout on attempt 1; retrying in 1 s.
+Risk scoring timeout on attempt 2; retrying in 2 s.
+Risk scoring timeout after 3 attempts; human review required.
+{
+  "run_id": "8eee64a0-0d1a-4bcd-a91e-0f02751da510",
+  "company_name": "Example Office Services",
+  "state": "New York",
+  "risk": null,
+  "registry_records": [
+    {
+      "source_id": "registry-ny-example-office-services",
+      "identity": {
+        "company_name": "Example Office Services",
+        "state": "New York"
+      }
+    }
+  ],
+  "recommendation": {
+    "decision": "escalate",
+    "reason": "Risk scoring timeout after 3 attempts; human review required.",
+    "ticket_id": 2
+  }
+}
+

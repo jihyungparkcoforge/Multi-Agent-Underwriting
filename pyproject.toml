@@ -11,10 +11,12 @@ dependencies = [
     "langchain>=1,<2",
     "langchain-anthropic>=1.7.13",
     "langchain-google-genai>=4.5.4",
+    "langgraph>=1,<2",
     "langsmith>=0.16.5",
     "numpy>=2.4.6",
     "pydantic>=2.14.4",
     "pypdf>=7.2.0",
+    "pytest-cov>=7.1.0",
     "python-dotenv>=1.2.4",
 ]
 
@@ -34,6 +36,7 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "--strict-config --strict-markers"
+markers = ["slow: exercises external resources", "eval: calls a paid model API"]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 

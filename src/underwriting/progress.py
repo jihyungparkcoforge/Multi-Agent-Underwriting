@@ -1,6 +1,9 @@
 """Display live LangGraph stage and tool events on the CLI's diagnostic stream."""
 
+import json
 import os
+from pathlib import Path
+from textwrap import fill
 from time import monotonic
 from typing import TextIO
 from uuid import UUID
@@ -17,14 +20,60 @@ STAGES = {
 COLORS = {"RUN": "36", "TOOL": "34", "DONE": "32", "REVIEW": "33", "FAILED": "31", "RECHECK": "33"}
 
 
+def _use_color(stream: TextIO) -> bool:
+    return stream.isatty() and "NO_COLOR" not in os.environ and os.getenv("TERM") != "dumb"
+
+
+def display_report(report: dict, output: Path, stream: TextIO) -> None:
+    if not stream.isatty():
+        print(json.dumps(report, indent=2), file=stream)
+        return
+
+    decision = report["recommendation"]
+    label, color = {
+        "approve": ("APPROVED", "32"),
+        "deny": ("DENIED", "31"),
+        "escalate": ("HUMAN REVIEW", "33"),
+    }[decision["decision"]]
+    if _use_color(stream):
+        label = f"\033[1;{color}m{label}\033[0m"
+
+    risk = report["risk"]
+    rows = [
+        ("Applicant", report["company_name"] or report["pdf"]),
+        ("Snapshot", report["snapshot_date"]),
+        ("Risk score", str(risk["score"]) if risk else "No verified score"),
+        ("Reason", decision["reason"]),
+    ]
+    if ticket := decision.get("ticket_id"):
+        rows.append(("Ticket", f"#{ticket}  {decision['ticket_uuid']}"))
+    for request in report["rechecks"]:
+        rows.append(
+            ("Recheck", f"{request['field']} · {request['source_id']} · {request['reason']}")
+        )
+    rows.append(("Report", str(output)))
+    print(f"\nUnderwriting decision   {label}", file=stream)
+    for key, value in rows:
+        plain = "".join(ch if ch.isprintable() else " " for ch in value)
+        print(
+            fill(
+                plain,
+                width=88,
+                initial_indent=f"  {key:<11} ",
+                subsequent_indent=" " * 14,
+                break_long_words=False,
+                break_on_hyphens=False,
+            ),
+            file=stream,
+        )
+
+
 class TerminalProgress(BaseCallbackHandler):
     run_inline = True
 
     def __init__(self, stream: TextIO):
         self.stream = stream
-        self.color = (
-            stream.isatty() and "NO_COLOR" not in os.environ and os.getenv("TERM") != "dumb"
-        )
+        self.color = _use_color(stream)
         self.active: dict[UUID, tuple[str, float]] = {}
 
     def _line(self, status: str, stage: str, detail: str = "") -> None:

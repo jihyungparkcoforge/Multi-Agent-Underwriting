@@ -23,7 +23,7 @@ from underwriting.case_memory import CaseRun
 from underwriting.enrichment import enrichment_agent
 from underwriting.intake import pdf_intake_agent
 from underwriting.intake.pdf import PdfDocument
-from underwriting.progress import TerminalProgress
+from underwriting.progress import TerminalProgress, display_report
 from underwriting.providers.foundry import reasoning_model
 from underwriting.providers.gemini import create_chat_model
 from underwriting.recommendation import recommendation_agent
@@ -136,7 +136,7 @@ def _write_report(case: CaseRun, options: Options, result: RecommendationResult)
     pending = output.with_suffix(".tmp")
     pending.write_text(content + "\n")
     pending.replace(output)
-    print(content)
+    display_report(report, Path("artifacts") / output.parent.name / output.name, sys.stdout)
 
 
 async def run(options: Options) -> None:

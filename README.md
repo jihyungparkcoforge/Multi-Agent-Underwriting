@@ -86,7 +86,8 @@ for the matched registry ID. Scoring checks the model-selected risk factors agai
 evidence and calculates the score in Python. Recommendation receives the score, activity
 classification from the matched record, its source, and unresolved intake issues. The run
 saves the matched records, score, decision, ticket ID, and run ID under
-`artifacts/recommendation-handoff/`. Compose stops the services
+`artifacts/recommendation-handoff/`. An interactive terminal shows the decision, score, reason and ticket.
+Use `docker compose run -T --rm underwriting` for JSON on stdout. Compose stops the services
 when the workflow exits. Set `MOCK_WEB_PORT` to change the search service's host port.
 Inside Compose, the enrichment tool queries `http://mock-web:8080/search` and reads
 result URLs from the independent `public-site` and `company-site` publishers.

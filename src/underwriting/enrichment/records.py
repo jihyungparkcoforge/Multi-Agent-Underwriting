@@ -1,6 +1,7 @@
 """Load a dated, private underwriting record for a verified registry identity."""
 
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -24,4 +25,4 @@ def attach_scoring_evidence(
     if len(matches) != 1:
         raise ValueError("Expected one current record for the verified registry identity")
     evidence = RiskEvidence.model_validate(matches[0])
-    return EnrichmentResult(registry_records=research.registry_records, risk_evidence=evidence)
+    return replace(research, risk_evidence=evidence)

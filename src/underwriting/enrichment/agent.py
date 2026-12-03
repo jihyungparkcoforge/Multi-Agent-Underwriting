@@ -1,7 +1,8 @@
 """Match business identities and review case evidence against insurer requirements."""
 
+import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 from httpx import AsyncBaseTransport, AsyncClient
@@ -15,7 +16,9 @@ from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from underwriting.case_memory import CaseRun
+from underwriting.enrichment.discrepancy import OperationsDiscrepancy, discrepancy_tool
 from underwriting.enrichment.web_research import RegistryEntry, build_research_tools
+from underwriting.intake.validation import FieldEvidence
 from underwriting.policy import clause_id
 from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
 from underwriting.risk_scoring.policy import RiskEvidence
@@ -25,6 +28,7 @@ from underwriting.risk_scoring.policy import RiskEvidence
 class BusinessIdentity:
     company_name: str
     state: str
+    operations: tuple[FieldEvidence, ...] = field(default=(), compare=False)
 
 
 @dataclass(frozen=True)
@@ -95,6 +99,7 @@ async def review_inspections(
 class EnrichmentResult:
     registry_records: tuple[SourceRecord, ...]
     risk_evidence: RiskEvidence | None = None
+    discrepancies: tuple[OperationsDiscrepancy, ...] = ()
 
 
 @traceable(name="enrichment_registry_research")
@@ -108,14 +113,26 @@ async def enrichment_agent(
 ) -> EnrichmentResult:
     run = case_run or CaseRun()
     async with AsyncClient(base_url=web_base_url, timeout=10, transport=transport) as client:
-        search, read = build_research_tools(client)
+        company_pages: dict[str, str] = {}
+        search, read = build_research_tools(client, company_pages=company_pages)
+        tools = [search, read, run.search_tool()]
+        if applicant.operations:
+            tools.append(
+                discrepancy_tool(
+                    applicant.operations, company_pages, applicant.company_name, applicant.state
+                )
+            )
         agent = create_agent(
             model,
-            tools=[search, read, run.search_tool()],
+            tools=tools,
             system_prompt=REGISTRY_RESEARCH,
             middleware=[ModelCallLimitMiddleware(run_limit=6, exit_behavior="error")],
         )
         request = f"Registered name: {applicant.company_name}\nJurisdiction: {applicant.state}"
+        if applicant.operations:
+            request += "\nDeclared operations evidence: " + json.dumps(
+                [asdict(e) for e in applicant.operations]
+            )
         state = await agent.ainvoke({"messages": [HumanMessage(content=request)]})
 
     run.save_messages("enrichment", state["messages"])
@@ -125,4 +142,11 @@ async def enrichment_agent(
             entry = message.artifact
             identity = BusinessIdentity(entry.registered_name, entry.jurisdiction)
             records[entry.source_id] = SourceRecord(entry.source_id, identity)
-    return EnrichmentResult(matching_sources(applicant, list(records.values())))
+    discrepancies = tuple(
+        m.artifact
+        for m in state["messages"]
+        if isinstance(m, ToolMessage) and isinstance(m.artifact, OperationsDiscrepancy)
+    )
+    return EnrichmentResult(
+        matching_sources(applicant, list(records.values())), discrepancies=discrepancies
+    )

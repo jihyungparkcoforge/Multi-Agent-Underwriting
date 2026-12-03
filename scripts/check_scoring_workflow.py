@@ -78,6 +78,7 @@ async def main(include_recommendation: bool, simulate_timeout: bool) -> None:
         "company_name": fields["company_name"],
         "state": fields["state"],
         "risk": risk.model_dump() if (risk := result["risk_result"]) is not None else None,
+        "discrepancies": [d.model_dump() for d in result["enrichment_result"].discrepancies],
         "registry_records": [
             asdict(record) for record in result["enrichment_result"].registry_records
         ],

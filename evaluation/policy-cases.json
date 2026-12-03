@@ -114,7 +114,22 @@
       "score": 15,
       "decision": "deny",
       "edge_case": "mixed-activity-exclusion",
-      "exclusion": "manufacturing"
+      "exclusion": "manufacturing",
+      "expected_discrepancy": {
+        "activity": "manufacturing",
+        "subject": "pack frame",
+        "application_affirms": true,
+        "document_id": "application",
+        "page": 1,
+        "website_id": "cascade-outfitters-website",
+        "application_terms": [
+          "manufactur"
+        ],
+        "website_terms": [
+          "bought finished",
+          "resale only"
+        ]
+      }
     },
     {
       "company_id": "K",

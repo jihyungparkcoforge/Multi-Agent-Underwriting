@@ -27,7 +27,7 @@ CMD ["/app/.venv/bin/python", "-m", "mock_web.search"]
 
 FROM base AS tests
 COPY data/applications.json data/
-COPY evaluation/policy-cases.json evaluation/
+COPY evaluation/check_discrepancy.py evaluation/policy-cases.json evaluation/
 COPY mock_web/ mock_web/
 RUN uv sync --locked --group dev --no-install-project
 COPY tests/ tests/

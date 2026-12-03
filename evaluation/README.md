@@ -97,3 +97,13 @@ E lacks training and Q lacks incident reporting. In J, the public profile claims
 all frames are sourced from suppliers, while the application and company-specific
 private evidence confirm manufacturing. The verified exclusion still applies.
 A's New Jersey namesake has a different experience band from the New York applicant.
+
+### Checking the source disagreement in J
+
+Run the full workflow with `APPLICATION_PDF=cascade-outfitters.pdf`. The report
+under `artifacts/recommendation-handoff/` contains the validated application
+and website citations from Enrichment. Check the report on the host with
+`uv run python evaluation/check_discrepancy.py J <report.json>`.
+The evaluator checks the disputed activity, product, direction of the claims,
+and source references independently of the recommendation. Its terms are
+specific to the English wording of these synthetic source documents.

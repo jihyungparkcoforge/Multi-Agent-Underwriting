@@ -143,3 +143,55 @@ async def test_enrichment_agent_same_name_registrations_keeps_matching_state(
     assert result.registry_records == (
         SourceRecord("registry-ny-example-office-services", APPLICANT),
     )
+
+
+@pytest.fixture
+def cascade_research_model():
+    # Script Foundry's tool choices while the agent reads the real Docker-hosted company page.
+    def call(name, **args):
+        return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": name}])
+
+    return RegistryResearchChat(
+        responses=[
+            call("search_company_sources", query="Cascade Outfitters"),
+            call("read_source", source_id="cascade-outfitters-website"),
+            call(
+                "record_operations_discrepancy",
+                activity="manufacturing",
+                affirmed_by="application",
+                document_id="application",
+                page=1,
+                application_quote="manufactures custom aluminum pack frames",
+                website_id="cascade-outfitters-website",
+                website_quote="all pack frames are bought finished from suppliers",
+            ),
+            AIMessage(content="Review complete."),
+        ]
+    )
+
+
+@pytest.mark.slow
+@pytest.mark.asyncio
+async def test_enrichment_reports_j_disagreement_between_application_and_read_website(
+    cascade_research_model,
+    mock_web_url,
+):
+    import json
+    from pathlib import Path
+
+    from evaluation.check_discrepancy import matches_discrepancy
+    from underwriting.intake.validation import FieldEvidence
+
+    root = Path(__file__).resolve().parents[1]
+    cases = json.loads((root / "evaluation/policy-cases.json").read_text())["cases"]
+    expected = next(c["expected_discrepancy"] for c in cases if c["company_id"] == "J")
+    applications = json.loads((root / "data/applications.json").read_text())
+    row = next(r for r in applications if r["company_id"] == "J")
+    citation = FieldEvidence("company_description", "application", 1, row["company_description"])
+    applicant = BusinessIdentity(row["company_name"], row["state"], (citation,))
+
+    result = await enrichment.enrichment_agent(
+        applicant, model=cascade_research_model, web_base_url=mock_web_url
+    )
+
+    assert matches_discrepancy([d.model_dump() for d in result.discrepancies], expected)

@@ -14,7 +14,7 @@ class RegistryEntry:
     jurisdiction: str
 
 
-def build_research_tools(client: AsyncClient):
+def build_research_tools(client: AsyncClient, *, company_pages: dict[str, str] | None = None):
     # Keep discovered URLs scoped to one application and out of model-supplied arguments.
     discovered: dict[str, dict[str, str]] = {}
 
@@ -39,6 +39,8 @@ def build_research_tools(client: AsyncClient):
         if page is None:
             raise ValueError("Research publication has no main content")
         text = page.get_text(" ", strip=True)
+        if company_pages is not None and source["publisher"] == "company":
+            company_pages[source_id] = text
         fields = {}
         for label in page.select("dl dt"):
             value = label.find_next_sibling("dd")

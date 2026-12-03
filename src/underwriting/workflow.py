@@ -65,7 +65,10 @@ def _handoff_graph(intake: Intake, enrichment: Enrich, output: type[HandoffResul
         company, jurisdiction = fields["company_name"], fields["state"]
         if not isinstance(company, str) or not isinstance(jurisdiction, str):
             raise IntakeValidationError("Registry research requires a company name and state")
-        applicant = BusinessIdentity(company, jurisdiction)
+        operations = tuple(
+            e for e in state["intake_result"].evidence if e.field == "company_description"
+        )
+        applicant = BusinessIdentity(company, jurisdiction, operations)
         return {"enrichment_result": await enrichment(applicant)}
 
     graph = StateGraph(_CaseState, input_schema=_Submission, output_schema=output)

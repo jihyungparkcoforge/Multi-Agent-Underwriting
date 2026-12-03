@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 from anthropic import AnthropicFoundry, AsyncAnthropicFoundry
 from langchain_anthropic import ChatAnthropic
 
+from underwriting.providers.settings import timeout_seconds
+
 
 @asynccontextmanager
 async def reasoning_model() -> AsyncGenerator[ChatAnthropic, None]:
@@ -14,8 +16,9 @@ async def reasoning_model() -> AsyncGenerator[ChatAnthropic, None]:
     if not deployment:
         raise ValueError("Set FOUNDRY_MODEL to the Foundry deployment name")
     # Both SDK transports use the same Foundry deployment and its native authentication.
-    with AnthropicFoundry(timeout=30, max_retries=0) as sync_client:
-        async with AsyncAnthropicFoundry(timeout=30, max_retries=0) as async_client:
+    timeout = timeout_seconds("foundry")
+    with AnthropicFoundry(timeout=timeout, max_retries=0) as sync_client:
+        async with AsyncAnthropicFoundry(timeout=timeout, max_retries=0) as async_client:
             yield ChatAnthropic.model_validate(
                 {
                     "model": deployment,

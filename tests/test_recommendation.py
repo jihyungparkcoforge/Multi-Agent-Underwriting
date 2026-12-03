@@ -160,3 +160,22 @@ def test_ticket_keeps_each_runs_reason_once_on_replay(run):
         ("run-1", "first facts", "intake timeout"),
         ("run-2", "new facts", "scoring timeout"),
     ]
+
+
+def test_reusing_legacy_ticket_preserves_original_referral(run):
+    from underwriting.recommendation.tickets import open_ticket
+
+    ticket_id, _ = open_ticket(run, "original facts", "intake timeout")
+    with run.connection() as db:
+        # Reproduce the previous schema, which stored only the first referral on the ticket.
+        db.execute("DROP TABLE ticket_events")
+    replay = CaseRun(run.case_id, "run-2", run.path)
+
+    open_ticket(replay, "new facts", "scoring timeout")
+
+    with run.connection() as db:
+        original = db.execute(
+            "SELECT facts, reason FROM ticket_events WHERE ticket_id=? AND run_id=?",
+            (ticket_id, run.run_id),
+        ).fetchone()
+    assert original == ("original facts", "intake timeout")

@@ -316,7 +316,7 @@ def test_new_policy_metric_requires_scoring_implementation(verified_record, monk
         factor_points(record, "A", AS_OF)
 
 
-@pytest.mark.parametrize("kind", ["General Liability", " general liability "], ids=["case", "space"])
+@pytest.mark.parametrize("kind", ["General Liability", " general liability "], ids=["case", "pad"])
 def test_repair_shop_claim_spelling_preserves_score(kind):
     from pathlib import Path
 

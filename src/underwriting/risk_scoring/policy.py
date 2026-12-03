@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from underwriting.policy import active_policy
 from underwriting.rework import EvidenceRecheck, RecheckRequested
@@ -18,9 +18,14 @@ ControlStatus = Literal["present", "absent", "unknown"]
 class Claim(BaseModel):
     claim_id: str = Field(min_length=1)
     occurred_on: date
-    claim_type: str = Field(min_length=1)
+    claim_type: Literal["general liability", "property", "commercial auto", "workers compensation"]
     paid_amount: Money
     outstanding_reserve: Money
+
+    @field_validator("claim_type", mode="before")
+    @classmethod
+    def normalize_claim_type(cls, value: object) -> object:
+        return " ".join(value.casefold().split()) if isinstance(value, str) else value
 
 
 class History(BaseModel):

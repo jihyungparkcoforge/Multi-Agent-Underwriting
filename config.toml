@@ -7,3 +7,8 @@ date = 2026-12-01
 GEMINI_MODEL = "gemini-4-neon"
 GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
 OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5"
+
+[timeout_seconds]
+gemini = 120
+foundry = 30
+openrouter = 30

@@ -10,7 +10,7 @@ from anthropic import APIConnectionError, APIError, APIStatusError, AsyncAnthrop
 from langchain_anthropic import ChatAnthropic
 from langchain_google_genai.chat_models import GoogleAPIError, GoogleRateLimitError
 
-from underwriting.providers.settings import model_name
+from underwriting.providers.settings import model_name, timeout_seconds
 
 P = ParamSpec("P")
 T = TypeVar("T")
@@ -63,7 +63,10 @@ async def openrouter_model() -> AsyncGenerator[ChatAnthropic, None]:
         raise SystemExit("Automatic fallback requires OPENROUTER_API_KEY")
 
     async with AsyncAnthropic(
-        base_url="https://openrouter.ai/api", auth_token=key, timeout=30, max_retries=0
+        base_url="https://openrouter.ai/api",
+        auth_token=key,
+        timeout=timeout_seconds("openrouter"),
+        max_retries=0,
     ) as client:
         yield ChatAnthropic.model_validate(
             {

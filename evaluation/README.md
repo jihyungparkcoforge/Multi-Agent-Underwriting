@@ -88,3 +88,12 @@ are additional search candidates. Policy labels are kept in this directory.
 The twenty cases exercise the fictional rules; accuracy on this set measures only
 this synthetic sample. Each live evaluation should record its own trace and
 compare the returned score, decision and ticket status with the expected outcome.
+
+The fiscal year for G and S begins after registration. G is one day short of its
+second anniversary on the application date. M and U each have an individual loss
+exactly on an inclusive band boundary (USD 50,000 and USD 10,000 respectively).
+Adding their claims instead would place each company in a higher loss band.
+E lacks training and Q lacks incident reporting. In J, the public profile claims
+all frames are sourced from suppliers, while the application and company-specific
+private evidence confirm manufacturing. The verified exclusion still applies.
+A's New Jersey namesake has a different experience band from the New York applicant.

@@ -145,8 +145,8 @@
       "currency": "USD"
     },
     "safety_controls": {
-      "training_and_procedures": "present",
-      "inspection_and_work_records": "absent",
+      "training_and_procedures": "absent",
+      "inspection_and_work_records": "present",
       "incident_reporting_and_corrective_action": "present"
     }
   },
@@ -159,7 +159,7 @@
     "record_version": 1,
     "source_id": "local-mock-G",
     "observed_on": "2026-12-01",
-    "established_date": "2025-12-01",
+    "established_date": "2024-12-02",
     "business_activity": "Digitizes business records and indexes archived documents.",
     "history": {
       "complete_through": "2026-12-01",
@@ -354,7 +354,7 @@
           "claim_id": "M-1",
           "occurred_on": "2025-03-14",
           "claim_type": "general liability",
-          "paid_amount": 11000,
+          "paid_amount": 46500,
           "outstanding_reserve": 3500
         },
         {
@@ -498,8 +498,8 @@
     },
     "safety_controls": {
       "training_and_procedures": "present",
-      "inspection_and_work_records": "absent",
-      "incident_reporting_and_corrective_action": "present"
+      "inspection_and_work_records": "present",
+      "incident_reporting_and_corrective_action": "absent"
     }
   },
   {
@@ -538,7 +538,7 @@
     "record_version": 1,
     "source_id": "local-mock-S",
     "observed_on": "2026-12-01",
-    "established_date": "2025-03-15",
+    "established_date": "2024-12-15",
     "business_activity": "Provides remote administrative help desk and scheduling support.",
     "history": {
       "complete_through": "2026-12-01",
@@ -601,7 +601,7 @@
           "claim_id": "U-1",
           "occurred_on": "2025-01-10",
           "claim_type": "general liability",
-          "paid_amount": 1800,
+          "paid_amount": 9800,
           "outstanding_reserve": 200
         },
         {

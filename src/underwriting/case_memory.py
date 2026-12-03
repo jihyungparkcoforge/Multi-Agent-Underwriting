@@ -1,11 +1,13 @@
 """Readable provider summaries scoped to one underwriting case and execution."""
 
+import hashlib
 import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import closing, contextmanager
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.tools import BaseTool, tool
@@ -16,6 +18,12 @@ class CaseRun:
     case_id: str = field(default_factory=lambda: uuid4().hex)
     run_id: str = field(default_factory=lambda: uuid4().hex)
     path: Path = Path("artifacts/cases.sqlite3")
+
+    @classmethod
+    def for_application(cls, content: bytes, snapshot: date, path: Path) -> "CaseRun":
+        digest = hashlib.sha256(content).hexdigest()
+        key = f"urn:underwriting:application:{snapshot.isoformat()}:{digest}"
+        return cls(case_id=uuid5(NAMESPACE_URL, key).hex, path=path)
 
     @contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:

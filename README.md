@@ -56,8 +56,13 @@ and `FOUNDRY_MODEL` in the local `.env`. From the repository root, run all four 
 docker compose up --build --exit-code-from underwriting
 ```
 
+The CLI assigns the same case UUID to identical PDF bytes evaluated on the same snapshot date.
+Each execution gets a fresh run UUID. Repeated referrals reuse the open ticket for that case. Reports include its UUID and SQLite ticket number.
+If a stage fails evidence or model validation, the full workflow records the failed stage and reason
+in the report, preserves completed stage results, and opens or reuses a human-review ticket.
+
 Edit [config.toml](config.toml) to change the default application filename or the
-as-of date used to select and score evidence. Compose mounts this file read-only.
+exact snapshot date used to select and score evidence. Compose mounts this file read-only.
 For a single run, pass options to the underwriting service:
 
 ```bash
@@ -67,7 +72,7 @@ docker compose run --build --rm underwriting --stage scoring
 docker compose run --build --rm underwriting --timeout
 ```
 
-`--date YYYY-MM-DD` overrides the configured date. The two checkpoint runs write
+`--date YYYY-MM-DD` requires an evidence snapshot and complete claim ledger on that exact date. The supplied records are dated 2026-12-01. The two checkpoint runs write
 to `artifacts/handoff/` and `artifacts/scoring-handoff/`. The timeout demo requires
 the full workflow so it can create a human-review ticket. One-off Compose runs
 leave their dependency services available for the next case. Use `docker compose down`

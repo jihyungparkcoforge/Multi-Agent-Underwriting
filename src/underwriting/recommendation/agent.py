@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from underwriting.case_memory import CaseRun
 from underwriting.policy import active_policy
 from underwriting.prompts import RECOMMENDATION
+from underwriting.recommendation.tickets import open_ticket
 
 Decision = Literal["approve", "deny", "escalate"]
 
@@ -35,6 +36,7 @@ class Proposal(BaseModel):
 
 class Recommendation(Proposal):
     ticket_id: int | None
+    ticket_uuid: str | None = None
 
 
 def classify_activity(codes: tuple[str, ...]) -> Activity:
@@ -59,27 +61,15 @@ def required_decision(facts: DecisionFacts) -> Decision:
     return "approve" if facts.score < active_policy()["escalation_threshold"] else "escalate"
 
 
-def _persist_ticket(run: CaseRun, facts: DecisionFacts, reason: str) -> int:
-    with run.connection() as db:
-        db.execute("""CREATE TABLE IF NOT EXISTS review_tickets (
-            id INTEGER PRIMARY KEY, case_id TEXT NOT NULL, run_id TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open', created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            facts TEXT NOT NULL, reason TEXT NOT NULL, UNIQUE(case_id, run_id))""")
-        db.execute(
-            """INSERT INTO review_tickets(case_id,run_id,facts,reason)
-                   VALUES (?,?,?,?) ON CONFLICT(case_id,run_id) DO NOTHING""",
-            (run.case_id, run.run_id, facts.model_dump_json(), reason),
+def refer_failure(run: CaseRun, reason: str, facts: DecisionFacts | None = None) -> Recommendation:
+    if facts is None:
+        facts = DecisionFacts(
+            score=None, activity="unknown", activity_source=None, issues=(reason,)
         )
-        return db.execute(
-            "SELECT id FROM review_tickets WHERE case_id=? AND run_id=?",
-            (run.case_id, run.run_id),
-        ).fetchone()[0]
-
-
-def refer_scoring_failure(run: CaseRun, reason: str) -> Recommendation:
-    facts = DecisionFacts(score=None, activity="unknown", activity_source=None, issues=(reason,))
-    ticket_id = _persist_ticket(run, facts, reason)
-    return Recommendation(decision="escalate", reason=reason, ticket_id=ticket_id)
+    ticket_id, ticket_uuid = open_ticket(run, facts.model_dump_json(), reason)
+    return Recommendation(
+        decision="escalate", reason=reason, ticket_id=ticket_id, ticket_uuid=ticket_uuid
+    )
 
 
 @traceable(name="recommendation")
@@ -99,7 +89,7 @@ async def recommendation_agent(
     proposal = Proposal.model_validate_json(reply.text)
     if proposal.decision != expected:
         raise ValueError("Recommendation contradicts the verified underwriting policy")
-    ticket_id = None
+    ticket_id, ticket_uuid = None, None
     if proposal.decision == "escalate":
-        ticket_id = _persist_ticket(case_run, facts, proposal.reason)
-    return Recommendation(**proposal.model_dump(), ticket_id=ticket_id)
+        ticket_id, ticket_uuid = open_ticket(case_run, facts.model_dump_json(), proposal.reason)
+    return Recommendation(**proposal.model_dump(), ticket_id=ticket_id, ticket_uuid=ticket_uuid)

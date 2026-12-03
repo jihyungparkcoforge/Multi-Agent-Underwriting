@@ -128,3 +128,15 @@ async def test_resubmitted_case_reuses_open_ticket_across_runs(run):
     result = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=replay)
 
     assert result.ticket_id == first.ticket_id
+
+
+@pytest.mark.asyncio
+async def test_replayed_referral_keeps_ticket_uuid(run):
+    from uuid import UUID
+
+    first = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=run)
+    replay = CaseRun(case_id=run.case_id, path=run.path)
+
+    result = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=replay)
+
+    assert str(UUID(result.ticket_uuid or "")) == first.ticket_uuid

@@ -271,7 +271,9 @@ async def test_workflow_persists_open_ticket_after_scoring_timeout(timeout_case,
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stage", ["intake", "enrichment", "scoring", "recommendation"], ids=str)
-async def test_full_workflow_records_review_for_invalid_stage_output(workflow_inputs, tmp_path, stage):
+async def test_full_workflow_records_review_for_invalid_stage_output(
+    workflow_inputs, tmp_path, stage
+):
     from underwriting.case_memory import CaseRun
     from underwriting.workflow import run_recommendation_workflow
 
@@ -286,4 +288,39 @@ async def test_full_workflow_records_review_for_invalid_stage_output(workflow_in
         case_run=CaseRun(path=tmp_path / "db"),
     )
 
-    assert result["failure"]["stage"] == stage
+    assert (result["failure"] or {}).get("stage") == stage
+
+
+@pytest.mark.asyncio
+async def test_missing_snapshot_writes_final_report_with_existing_review_ticket(
+    workflow_inputs, tmp_path
+):
+    from datetime import date
+
+    from underwriting.case_memory import CaseRun
+    from underwriting.cli import Options, _write_report
+    from underwriting.workflow import run_recommendation_workflow
+
+    # A missing snapshot should bypass model recommendation and create the referral in Python.
+    async def unused_model(facts):
+        raise AssertionError("A missing snapshot requires direct human referral")
+
+    day = date(2026, 12, 2)
+    case = CaseRun(path=tmp_path / "cases.sqlite3")
+    options = Options("office-services.pdf", day, "recommendation", False)
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "as_of": day},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=unused_model,
+        case_run=case,
+    )
+
+    _write_report(case, options, result)
+
+    report = json.loads((tmp_path / "recommendation-handoff" / f"{case.run_id}.json").read_text())
+    with case.connection() as db:
+        ticket = db.execute(
+            "SELECT uuid FROM ticket_keys WHERE ticket_id=?",
+            (report["recommendation"]["ticket_id"],),
+        ).fetchone()
+    assert ticket == (report["recommendation"]["ticket_uuid"],)

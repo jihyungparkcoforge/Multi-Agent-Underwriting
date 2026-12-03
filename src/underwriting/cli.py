@@ -26,14 +26,7 @@ from underwriting.providers.foundry import reasoning_model
 from underwriting.providers.gemini import create_chat_model
 from underwriting.recommendation import recommendation_agent
 from underwriting.risk_scoring import risk_scoring_agent
-from underwriting.workflow import (
-    HandoffResult,
-    RecommendationResult,
-    ScoringResult,
-    run_intake_enrichment,
-    run_recommendation_workflow,
-    run_scoring_workflow,
-)
+from underwriting.workflow import RecommendationResult, run_recommendation_workflow
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,7 +35,6 @@ ROOT = Path(__file__).resolve().parents[2]
 class Options:
     pdf: str
     date: date
-    stage: str
     timeout: bool
 
 
@@ -56,12 +48,6 @@ def parse_options(
         metavar="YYYY-MM-DD",
         type=date.fromisoformat,
         help="Require an evidence snapshot and complete claims ledger for this exact date",
-    )
-    parser.add_argument(
-        "--stage",
-        choices=("enrichment", "scoring", "recommendation"),
-        default="recommendation",
-        help="Last stage to execute (default: recommendation)",
     )
     parser.add_argument(
         "--timeout",
@@ -83,9 +69,7 @@ def parse_options(
         parser.error("pdf must name a PDF in data/pdf")
     if type(cutoff) is not date:
         parser.error("date must be a TOML date (YYYY-MM-DD)")
-    if args.timeout and args.stage != "recommendation":
-        parser.error("--timeout requires the recommendation stage")
-    return Options(filename, cutoff, args.stage, args.timeout)
+    return Options(filename, cutoff, args.timeout)
 
 
 class _TimeoutModel(FakeMessagesListChatModel):
@@ -100,31 +84,15 @@ async def _execute(
     case: CaseRun,
     gemini: BaseChatModel,
     foundry: BaseChatModel,
-) -> HandoffResult | ScoringResult | RecommendationResult:
+) -> RecommendationResult:
     trace: RunnableConfig = {"run_id": UUID(case.run_id), "metadata": {"case_id": case.case_id}}
     intake = partial(pdf_intake_agent, model=gemini)
     enrich = partial(
         enrichment_agent, model=foundry, case_run=case, web_base_url=os.environ["MOCK_WEB_URL"]
     )
-    if options.stage == "enrichment":
-        return await run_intake_enrichment(
-            [document], intake=intake, enrichment=enrich, config=trace
-        )
-
     score_model = _TimeoutModel(responses=[]) if options.timeout else foundry
     score = partial(risk_scoring_agent, model=score_model, case_run=case)
     records = ROOT / "data/enrichment.json"
-    if options.stage == "scoring":
-        return await run_scoring_workflow(
-            [document],
-            intake=intake,
-            enrichment=enrich,
-            scoring=score,
-            records_path=records,
-            as_of=options.date,
-            config=trace,
-        )
-
     return await run_recommendation_workflow(
         [document],
         intake=intake,
@@ -138,11 +106,10 @@ async def _execute(
     )
 
 
-def _write_report(
-    case: CaseRun, options: Options, result: HandoffResult | ScoringResult | RecommendationResult
-) -> None:
+def _write_report(case: CaseRun, options: Options, result: RecommendationResult) -> None:
     intake, enrichment = result["intake_result"], result["enrichment_result"]
     fields = intake.fields if intake else {}
+    risk = result["risk_result"]
     report = {
         "case_id": case.case_id,
         "run_id": str(UUID(case.run_id)),
@@ -151,23 +118,12 @@ def _write_report(
         "company_name": fields.get("company_name"),
         "state": fields.get("state"),
         "registry_records": [asdict(r) for r in enrichment.registry_records] if enrichment else [],
+        "risk": risk.model_dump() if risk else None,
+        "discrepancies": [d.model_dump() for d in enrichment.discrepancies] if enrichment else [],
+        "recommendation": result["recommendation_result"].model_dump(),
+        "failure": result["failure"],
     }
-    if "risk_result" in result:
-        risk = result["risk_result"]
-        report["risk"] = risk.model_dump() if risk else None
-        report["discrepancies"] = (
-            [d.model_dump() for d in enrichment.discrepancies] if enrichment else []
-        )
-    if "recommendation_result" in result:
-        report["recommendation"] = result["recommendation_result"].model_dump()
-        report["failure"] = result["failure"]
-
-    directory = {
-        "enrichment": "handoff",
-        "scoring": "scoring-handoff",
-        "recommendation": "recommendation-handoff",
-    }[options.stage]
-    output = case.path.parent / directory / f"{case.run_id}.json"
+    output = case.path.parent / "recommendation-handoff" / f"{case.run_id}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(report, indent=2)
     pending = output.with_suffix(".tmp")

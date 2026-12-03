@@ -67,14 +67,11 @@ For a single run, pass options to the underwriting service:
 
 ```bash
 docker compose run --build --rm underwriting --pdf example-repair-shop.pdf
-docker compose run --build --rm underwriting --stage enrichment
-docker compose run --build --rm underwriting --stage scoring
 docker compose run --build --rm underwriting --timeout
 ```
 
-`--date YYYY-MM-DD` requires an evidence snapshot and complete claim ledger on that exact date. The supplied records are dated 2026-12-01. The two checkpoint runs write
-to `artifacts/handoff/` and `artifacts/scoring-handoff/`. The timeout demo requires
-the full workflow so it can create a human-review ticket. One-off Compose runs
+`--date YYYY-MM-DD` requires an evidence snapshot and complete claim ledger on that exact date. The supplied records are dated 2026-12-01.
+One-off Compose runs
 leave their dependency services available for the next case. Use `docker compose down`
 when finished. To inspect CLI options without starting services, run
 `docker compose run --build --rm --no-deps underwriting --help`.

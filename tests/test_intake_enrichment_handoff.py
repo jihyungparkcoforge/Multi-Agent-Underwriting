@@ -307,7 +307,7 @@ async def test_missing_snapshot_writes_final_report_with_existing_review_ticket(
 
     day = date(2026, 12, 2)
     case = CaseRun(path=tmp_path / "cases.sqlite3")
-    options = Options("office-services.pdf", day, "recommendation", False)
+    options = Options("office-services.pdf", day, False)
     result = await run_recommendation_workflow(
         **{**workflow_inputs, "as_of": day},
         records_path=ROOT / "data/enrichment.json",

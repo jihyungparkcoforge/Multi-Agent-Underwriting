@@ -356,3 +356,69 @@ async def test_terminal_progress_shows_completed_stages_in_order(workflow_inputs
         "Risk scoring",
         "Recommendation",
     ]
+
+
+@pytest.fixture
+def rework_case(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.recommendation.agent import Recommendation
+    from underwriting.risk_scoring import risk_scoring_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    records = json.loads((ROOT / "data/enrichment.json").read_text())
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(records))
+    request = {"field": "financials", "source_id": "local-mock-A", "reason": "Verify revenue."}
+
+    async def simulate(*, updated=False, requests=1):
+        # Script scoring requests; on recheck the publisher may supply a corrected snapshot.
+        replies = [AIMessage(content=json.dumps({"rework": request}))] * requests
+        replies.append(AIMessage(content='{"factor_codes":[],"reason":"Verified."}'))
+        model = FakeMessagesListChatModel(responses=replies)
+        seen = []
+
+        async def registry(applicant):
+            if applicant.rework:
+                seen.append(applicant.rework.model_dump())
+                if updated:
+                    records[0]["financials"]["annual_revenue"] = str(700000 - len(seen))
+                    path.write_text(json.dumps(records))
+            return await workflow_inputs["enrichment"](applicant)
+
+        async def approve(facts):
+            return Recommendation(decision="approve", reason="Reviewed", ticket_id=None)
+
+        inputs = {**workflow_inputs, "enrichment": registry,
+                  "scoring": partial(risk_scoring_agent, model=model)}
+        result = await run_recommendation_workflow(
+            **inputs, records_path=path, recommendation=approve, case_run=CaseRun(path=tmp_path/"db"))
+        return result, seen
+    return simulate, request
+
+
+@pytest.mark.asyncio
+async def test_rework_delivers_disputed_field_source_and_reason_to_enrichment(rework_case):
+    simulate, request = rework_case
+    _, seen = await simulate(updated=True)
+    assert seen == [request]
+
+
+@pytest.mark.asyncio
+async def test_rework_scores_refreshed_record_before_recommendation(rework_case):
+    simulate, _ = rework_case
+    result, _ = await simulate(updated=True)
+    assert result["recommendation_result"].decision == "approve"
+
+
+@pytest.mark.asyncio
+async def test_unchanged_disputed_evidence_opens_review_ticket(rework_case):
+    simulate, _ = rework_case
+    result, _ = await simulate()
+    assert result["recommendation_result"].ticket_id is not None
+
+
+@pytest.mark.asyncio
+async def test_rework_stops_after_two_backward_transitions(rework_case):
+    simulate, _ = rework_case
+    _, seen = await simulate(updated=True, requests=3)
+    assert len(seen) == 2

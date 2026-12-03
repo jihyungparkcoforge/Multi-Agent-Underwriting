@@ -17,6 +17,7 @@ def open_ticket(run: CaseRun, facts: str, reason: str) -> tuple[int, str]:
         db.execute("""CREATE TABLE IF NOT EXISTS ticket_keys (
             ticket_id INTEGER PRIMARY KEY REFERENCES review_tickets(id),
             uuid TEXT NOT NULL UNIQUE)""")
+
         existing = db.execute(
             """SELECT id FROM review_tickets WHERE case_id=? AND (run_id=? OR status='open')
                ORDER BY (run_id=?) DESC, id LIMIT 1""",
@@ -30,6 +31,7 @@ def open_ticket(run: CaseRun, facts: str, reason: str) -> tuple[int, str]:
                 "RETURNING id",
                 (run.case_id, run.run_id, facts, reason),
             ).fetchone()[0]
+
         db.execute(
             "INSERT INTO ticket_keys VALUES (?,?) ON CONFLICT(ticket_id) DO NOTHING",
             (ticket_id, str(uuid4())),

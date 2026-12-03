@@ -2,7 +2,7 @@
 
 import hashlib
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import closing, contextmanager
 from dataclasses import dataclass, field
 from datetime import date
@@ -26,7 +26,7 @@ class CaseRun:
         return cls(case_id=uuid5(NAMESPACE_URL, key).hex, path=path)
 
     @contextmanager
-    def connection(self) -> Iterator[sqlite3.Connection]:
+    def connection(self) -> Generator[sqlite3.Connection, None, None]:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path)) as db, db:
             yield db
@@ -51,6 +51,7 @@ class CaseRun:
                 summary = block.get(kind)
                 if isinstance(summary, str) and summary.strip():
                     rows.append((self.case_id, self.run_id, stage, message_id, position, summary))
+
         if rows:
             with self.connection() as db:
                 self._summaries(db)

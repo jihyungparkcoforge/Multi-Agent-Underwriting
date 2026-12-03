@@ -43,8 +43,10 @@ def display_report(report: dict, output: Path, stream: TextIO) -> None:
         ("Applicant", report["company_name"] or report["pdf"]),
         ("Snapshot", report["snapshot_date"]),
         ("Risk score", str(risk["score"]) if risk else "No verified score"),
-        ("Reason", decision["reason"]),
     ]
+    if risk:
+        rows.append(("Score basis", risk["reason"]))
+    rows.append(("Decision basis", decision["reason"]))
     if ticket := decision.get("ticket_id"):
         rows.append(("Ticket", f"#{ticket}  {decision['ticket_uuid']}"))
     for request in report["rechecks"]:
@@ -52,15 +54,17 @@ def display_report(report: dict, output: Path, stream: TextIO) -> None:
             ("Recheck", f"{request['field']} · {request['source_id']} · {request['reason']}")
         )
     rows.append(("Report", str(output)))
+
     print(f"\nUnderwriting decision   {label}", file=stream)
+    label_width = max(len(key) for key, _ in rows)
     for key, value in rows:
         plain = "".join(ch if ch.isprintable() else " " for ch in value)
         print(
             fill(
                 plain,
                 width=88,
-                initial_indent=f"  {key:<11} ",
-                subsequent_indent=" " * 14,
+                initial_indent=f"  {key:<{label_width}} ",
+                subsequent_indent=" " * (label_width + 3),
                 break_long_words=False,
                 break_on_hyphens=False,
             ),

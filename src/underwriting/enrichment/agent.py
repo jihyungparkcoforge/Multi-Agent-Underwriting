@@ -79,12 +79,15 @@ async def review_inspections(
         response_format=ProviderStrategy(InspectionFinding),
         middleware=[ModelCallLimitMiddleware(run_limit=3, exit_behavior="error")],
     )
+
     record = evidence.model_dump_json() if evidence else "No inspection record was supplied."
     state = await agent.ainvoke({"messages": [HumanMessage(content=record)]})
     run.save_messages("inspection_review", state["messages"])
+
     finding = state.get("structured_response")
     if not isinstance(finding, InspectionFinding):
         raise ValueError("Enrichment returned no inspection finding")
+
     retrieved = {
         passage["citation"]
         for message in state["messages"]
@@ -125,12 +128,14 @@ async def enrichment_agent(
                     applicant.operations, company_pages, applicant.company_name, applicant.state
                 )
             )
+
         agent = create_agent(
             model,
             tools=tools,
             system_prompt=REGISTRY_RESEARCH,
             middleware=[ModelCallLimitMiddleware(run_limit=6, exit_behavior="error")],
         )
+
         request = f"Registered name: {applicant.company_name}\nJurisdiction: {applicant.state}"
         if applicant.operations:
             request += "\nDeclared operations evidence: " + json.dumps(
@@ -141,15 +146,19 @@ async def enrichment_agent(
                 "\nScoring requested a recheck of this evidence: "
                 + applicant.rework.model_dump_json()
             )
+
         state = await agent.ainvoke({"messages": [HumanMessage(content=request)]})
 
     run.save_messages("enrichment", state["messages"])
+
+    # Registry entries come from the pages the agent actually retrieved.
     records = {}
     for message in state["messages"]:
         if isinstance(message, ToolMessage) and isinstance(message.artifact, RegistryEntry):
             entry = message.artifact
             identity = BusinessIdentity(entry.registered_name, entry.jurisdiction)
             records[entry.source_id] = SourceRecord(entry.source_id, identity)
+
     discrepancies = tuple(
         m.artifact
         for m in state["messages"]

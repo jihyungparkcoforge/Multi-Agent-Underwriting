@@ -44,7 +44,8 @@ services:
       LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-multi-agent-underwriting}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-4-neon}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
     volumes:
       - ./config.toml:/app/config.toml:ro
       - ./artifacts:/app/artifacts

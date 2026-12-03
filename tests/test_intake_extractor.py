@@ -121,3 +121,12 @@ def test_reject_extraction_preserves_full_reason():
 def test_reject_extraction_requires_nonblank_reason():
     with pytest.raises(IntakeValidationError, match="reason"):
         reject_extraction.invoke({"reason": "   "})
+
+
+def test_gemini_requires_api_key(monkeypatch):
+    from underwriting.providers.gemini import create_chat_model
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    with pytest.raises(SystemExit, match="GEMINI_API_KEY is required"):
+        create_chat_model()

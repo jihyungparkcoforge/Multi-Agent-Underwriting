@@ -85,3 +85,51 @@ async def test_enrichment_rejects_citation_without_searching_policy(search):
 
     with pytest.raises(ValueError, match="retrieved inspection policy clause"):
         await enrichment.review_inspections(None, model=model, search=search)
+
+
+def test_policy_search_rejects_whitespace_query(search):
+    with pytest.raises(ValueError, match="policy question"):
+        search.invoke({"query": "   "})
+
+
+def test_embeddings_use_configured_model(monkeypatch):
+    from underwriting.providers.gemini import create_policy_embeddings
+
+    monkeypatch.setenv("GEMINI_API_KEY", "unit-test-key")
+    monkeypatch.setenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
+
+    embeddings = create_policy_embeddings()
+    try:
+        assert embeddings.model == "gemini-embedding-001"
+    finally:
+        embeddings.client.close()
+
+
+class _RecordingEmbeddings(PolicyEmbeddings):
+    # Record the batches that would be billed by the external embedding provider.
+    def __init__(self):
+        self.batches = []
+
+    def embed_documents(self, texts):
+        self.batches.append(list(texts))
+        return super().embed_documents(texts)
+
+
+@pytest.mark.parametrize(
+    ("model", "clauses", "expected_batches"),
+    [
+        pytest.param("v1", ["inspection"], [], id="reuse-across-runs"),
+        pytest.param("v1", ["inspection", "new clause"], [["new clause"]], id="only-new-text"),
+        pytest.param("v2", ["inspection"], [["inspection"]], id="new-model"),
+    ],
+)
+def test_policy_cache_embeds_only_missing_clauses(tmp_path, model, clauses, expected_batches):
+    path = tmp_path / "embeddings.sqlite3"
+    policy_search.PolicyEmbeddingCache(PolicyEmbeddings(), "v1", path).embed_documents(
+        ["inspection"]
+    )
+    provider = _RecordingEmbeddings()
+
+    policy_search.PolicyEmbeddingCache(provider, model, path).embed_documents(clauses)
+
+    assert provider.batches == expected_batches

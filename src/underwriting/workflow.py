@@ -3,20 +3,28 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Protocol, TypedDict
 
 from anthropic import APIConnectionError, APIStatusError, APITimeoutError
 from httpx import HTTPError
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
 from langchain_core.runnables import RunnableConfig
+from langchain_google_genai._common import GoogleGenerativeAIError
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError, GoogleAPIError
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
 from underwriting.case_memory import CaseRun
-from underwriting.enrichment import BusinessIdentity, EnrichmentResult
-from underwriting.enrichment.records import attach_scoring_evidence
+from underwriting.enrichment import (
+    BusinessIdentity,
+    EnrichmentResult,
+    InspectionEvidence,
+    InspectionFinding,
+)
+from underwriting.enrichment.records import VerifiedEnrichment, attach_scoring_evidence
 from underwriting.intake import IntakeValidationError
 from underwriting.intake.pdf import PdfDocument
 from underwriting.intake.validation import PdfIntakeResult
@@ -39,7 +47,9 @@ class HandoffResult(TypedDict):
     enrichment_result: EnrichmentResult
 
 
-class ScoringResult(HandoffResult):
+class ScoringResult(TypedDict):
+    intake_result: PdfIntakeResult
+    enrichment_result: VerifiedEnrichment
     risk_result: RiskResult
 
 
@@ -50,11 +60,15 @@ class StageFailure(TypedDict):
 
 class RecommendationResult(TypedDict):
     intake_result: PdfIntakeResult | None
-    enrichment_result: EnrichmentResult | None
+    enrichment_result: VerifiedEnrichment | None
     risk_result: RiskResult | None
     recommendation_result: Recommendation
     failure: StageFailure | None
     rechecks: list[EvidenceRecheck]
+
+
+class _RegistryState(_Submission, HandoffResult):
+    pass
 
 
 class _CaseState(_Submission, ScoringResult):
@@ -65,6 +79,7 @@ class _CaseState(_Submission, ScoringResult):
 
 
 Intake = Callable[[Sequence[PdfDocument]], Awaitable[PdfIntakeResult]]
+InspectionReview = Callable[[InspectionEvidence], Awaitable[InspectionFinding]]
 Enrich = Callable[[BusinessIdentity], Awaitable[EnrichmentResult]]
 
 
@@ -91,6 +106,8 @@ def _stage(name: str, action, full: bool):
             APIConnectionError,
             APIStatusError,
             HTTPError,
+            GoogleGenerativeAIError,
+            ModelCallLimitExceededError,
             ChatGoogleGenerativeAIError,
             GoogleAPIError,
             ConnectionError,
@@ -113,41 +130,22 @@ def _connect(graph: StateGraph, source: str, target: str, full: bool) -> None:
         graph.add_edge(source, target)
 
 
-def _handoff_graph(
-    intake: Intake, enrichment: Enrich, output: type[HandoffResult] | type[RecommendationResult]
-):
+def _applicant(result: PdfIntakeResult, request: EvidenceRecheck | None = None) -> BusinessIdentity:
+    company, jurisdiction = result.fields["company_name"], result.fields["state"]
+    if not isinstance(company, str) or not isinstance(jurisdiction, str):
+        raise IntakeValidationError("Registry research requires a company name and state")
+    operations = tuple(e for e in result.evidence if e.field == "company_description")
+    return BusinessIdentity(company, jurisdiction, operations, request)
+
+
+def _connect_handoff(graph: StateGraph, intake: Intake, research, *, full: bool) -> None:
     async def extract(state: _Submission) -> dict:
         return {"intake_result": await intake(state["documents"])}
 
-    async def research(state: _CaseState) -> dict:
-        fields = state["intake_result"].fields
-        company, jurisdiction = fields["company_name"], fields["state"]
-        if not isinstance(company, str) or not isinstance(jurisdiction, str):
-            raise IntakeValidationError("Registry research requires a company name and state")
-        operations = tuple(
-            e for e in state["intake_result"].evidence if e.field == "company_description"
-        )
-        request = state.get("pending_recheck")
-        applicant = BusinessIdentity(company, jurisdiction, operations, request)
-        refreshed = await enrichment(applicant)
-        if request:
-            previous = state["enrichment_result"].risk_evidence
-            current = refreshed.risk_evidence
-            if previous is None or current is None or current.company_id != previous.company_id:
-                raise ValueError("Recheck requires evidence for the same company")
-            if getattr(current, request.field) == getattr(previous, request.field):
-                raise ValueError(
-                    f"Unresolved {request.field} from {request.source_id}: {request.reason}"
-                )
-        return {"enrichment_result": refreshed, "pending_recheck": None}
-
-    graph = StateGraph(_CaseState, input_schema=_Submission, output_schema=output)
-    full = output is RecommendationResult
     graph.add_node("intake", _stage("intake", extract, full))
     graph.add_node("enrichment", _stage("enrichment", research, full))
     graph.add_edge(START, "intake")
     _connect(graph, "intake", "enrichment", full)
-    return graph
 
 
 async def run_intake_enrichment(
@@ -157,8 +155,14 @@ async def run_intake_enrichment(
     enrichment: Enrich,
     config: RunnableConfig | None = None,
 ) -> HandoffResult:
-    graph = _handoff_graph(intake, enrichment, HandoffResult)
+    async def research(state: _RegistryState) -> dict:
+        applicant = _applicant(state["intake_result"])
+        return {"enrichment_result": await enrichment(applicant)}
+
+    graph = StateGraph(_RegistryState, input_schema=_Submission, output_schema=HandoffResult)
+    _connect_handoff(graph, intake, research, full=False)
     graph.add_edge("enrichment", END)
+
     workflow = graph.compile(name="intake_enrichment")
     result = await workflow.ainvoke({"documents": documents}, config=config)
     return HandoffResult(
@@ -172,18 +176,45 @@ def _scoring_graph(
     scoring: Score,
     records_path: Path,
     as_of: date,
-    output: type[HandoffResult] | type[RecommendationResult],
+    output: type[ScoringResult] | type[RecommendationResult],
     retry_sleep: Callable[[float], Awaitable[None]] | None = None,
+    inspection_review: InspectionReview | None = None,
 ):
-    async def research(applicant: BusinessIdentity) -> EnrichmentResult:
+    async def research(state: _CaseState) -> dict:
+        request = state.get("pending_recheck")
+        applicant = _applicant(state["intake_result"], request)
         registry = await enrichment(applicant)
-        return attach_scoring_evidence(applicant, registry, records_path, as_of)
+        refreshed = attach_scoring_evidence(applicant, registry, records_path, as_of)
+
+        # Re-enter scoring only if the requested evidence changed for the same company.
+        if request:
+            previous = state["enrichment_result"].risk_evidence
+            current = refreshed.risk_evidence
+            if current.company_id != previous.company_id:
+                raise ValueError("Recheck requires evidence for the same company")
+            if getattr(current, request.field) == getattr(previous, request.field):
+                raise ValueError(
+                    f"Unresolved {request.field} from {request.source_id}: {request.reason}"
+                )
+
+        if inspection_review is not None:
+            evidence = refreshed.risk_evidence
+            finding = await inspection_review(
+                InspectionEvidence(
+                    source_id=evidence.source_id,
+                    status=evidence.safety_controls.inspection_and_work_records,
+                )
+            )
+            refreshed = replace(refreshed, inspection_review=finding)
+
+        return {"enrichment_result": refreshed, "pending_recheck": None}
 
     async def assess(state: _CaseState) -> dict:
         evidence = state["enrichment_result"].risk_evidence
-        if evidence is None:
-            raise ValueError("Risk scoring requires verified evidence")
         payload = evidence.model_dump(mode="json")
+        if finding := state["enrichment_result"].inspection_review:
+            payload["inspection_review"] = finding.model_dump()
+
         delays = (1, 2)
         attempt = 1
         while True:
@@ -211,6 +242,7 @@ def _scoring_graph(
                     )
                     logging.getLogger(__name__).warning(reason)
                     return {"failure": StageFailure(stage="scoring", reason=reason)}
+
                 delay = delays[attempt - 1]
                 logging.getLogger(__name__).warning(
                     "Risk scoring %s on attempt %d; retrying in %d s.", cause, attempt, delay
@@ -218,8 +250,9 @@ def _scoring_graph(
                 await retry_sleep(delay)
                 attempt += 1
 
-    graph = _handoff_graph(intake, research, output)
+    graph = StateGraph(_CaseState, input_schema=_Submission, output_schema=output)
     full = output is RecommendationResult
+    _connect_handoff(graph, intake, research, full=full)
     graph.add_node("risk_scoring", _stage("scoring", assess, full))
     _connect(graph, "enrichment", "risk_scoring", full)
     return graph
@@ -256,6 +289,7 @@ async def run_recommendation_workflow(
     records_path: Path,
     as_of: date,
     case_run: CaseRun | None = None,
+    inspection_review: InspectionReview | None = None,
     retry_sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     config: RunnableConfig | None = None,
 ) -> RecommendationResult:
@@ -287,7 +321,14 @@ async def run_recommendation_workflow(
         return {"recommendation_result": refer_failure(case_run or CaseRun(), reason, facts)}
 
     graph = _scoring_graph(
-        intake, enrichment, scoring, records_path, as_of, RecommendationResult, retry_sleep
+        intake,
+        enrichment,
+        scoring,
+        records_path,
+        as_of,
+        RecommendationResult,
+        retry_sleep,
+        inspection_review,
     )
     graph.add_node("recommendation", _stage("recommendation", recommend, True))
     graph.add_node("human_review", human_review)
@@ -304,6 +345,7 @@ async def run_recommendation_workflow(
     )
     _connect(graph, "recommendation", END, True)
     graph.add_edge("human_review", END)
+
     result = await graph.compile(name="underwriting_pipeline").ainvoke(
         {"documents": documents}, config=config
     )

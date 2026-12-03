@@ -66,6 +66,7 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         raise ValueError("Evidence belongs to a different company")
     if record.observed_on != as_of or record.history.complete_through != as_of:
         raise ValueError("Current evidence and a complete claim history are required")
+
     start = record.established_date
     if start > as_of:
         raise ValueError("Establishment date is in the future")
@@ -86,6 +87,7 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         raise ValueError("Duplicate claim ID")
     if any(claim.occurred_on > as_of for claim in claims):
         raise ValueError("Claim occurrence is in the future")
+
     policy = active_policy()
     window_start = _in_year(as_of, as_of.year - policy["claim_window_years"])
     losses = [
@@ -93,6 +95,7 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         for claim in claims
         if claim.claim_type == "general liability" and claim.occurred_on >= window_start
     ]
+
     points = {
         "operating_experience": _band_points("operating_experience", years),
         "claim_count": _band_points("claim_count", len(losses)),
@@ -103,6 +106,7 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
     }
     if missing := policy["metrics"].keys() - points.keys() - {"safety_controls"}:
         raise ValueError(f"No scoring implementation for: {sorted(missing)}")
+
     for control, status in record.safety_controls.model_dump().items():
         if status == "unknown":
             raise RecheckRequested(

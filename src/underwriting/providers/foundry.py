@@ -1,7 +1,7 @@
 """LangChain reasoning model backed by the configured Claude deployment on Foundry."""
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from anthropic import AnthropicFoundry, AsyncAnthropicFoundry
@@ -9,7 +9,7 @@ from langchain_anthropic import ChatAnthropic
 
 
 @asynccontextmanager
-async def reasoning_model() -> AsyncIterator[ChatAnthropic]:
+async def reasoning_model() -> AsyncGenerator[ChatAnthropic, None]:
     deployment = os.environ.get("FOUNDRY_MODEL")
     if not deployment:
         raise ValueError("Set FOUNDRY_MODEL to the Foundry deployment name")

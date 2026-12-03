@@ -63,3 +63,11 @@ def test_same_document_and_date_have_stable_case_identity(tmp_path):
     replay = CaseRun.for_application(b"pdf", date(2026, 12, 1), tmp_path / "db")
 
     assert replay.case_id == first.case_id
+
+
+def test_plain_text_content_block_is_not_saved_as_display_summary(run):
+    message = AIMessage(content=["Only a final answer."])
+
+    run.save_messages("enrichment", [message])
+
+    assert run.search_tool().invoke({"query": ""}) == []

@@ -370,7 +370,7 @@ def rework_case(workflow_inputs, tmp_path):
     path.write_text(json.dumps(records))
     request = {"field": "financials", "source_id": "local-mock-A", "reason": "Verify revenue."}
 
-    async def simulate(*, updated=False, requests=1):
+    async def simulate(*, updated=False, requests=1, changed_company=False, callbacks=None):
         # Script scoring requests; on recheck the publisher may supply a corrected snapshot.
         replies: list[BaseMessage] = [AIMessage(content=json.dumps({"rework": request}))] * requests
         replies.append(AIMessage(content='{"factor_codes":["revenue"],"reason":"Verified."}'))
@@ -380,12 +380,19 @@ def rework_case(workflow_inputs, tmp_path):
         async def registry(applicant):
             if applicant.rework:
                 seen.append(applicant.rework.model_dump())
+                if changed_company:
+                    records[0]["company_id"] = "unrelated-applicant"
+                    path.write_text(json.dumps(records))
                 if updated:
                     records[0]["financials"]["annual_revenue"] = str(5000000 - len(seen))
                     path.write_text(json.dumps(records))
             return await workflow_inputs["enrichment"](applicant)
 
-        async def approve(facts):
+        received_scores = []
+
+        # Observe the score delivered to recommendation without calling its model.
+        async def record_recommendation(facts):
+            received_scores.append(facts.score)
             return Recommendation(decision="approve", reason="Reviewed", ticket_id=None)
 
         inputs = {
@@ -396,10 +403,11 @@ def rework_case(workflow_inputs, tmp_path):
         result = await run_recommendation_workflow(
             **inputs,
             records_path=path,
-            recommendation=approve,
+            recommendation=record_recommendation,
+            config={"callbacks": callbacks or []},
             case_run=CaseRun(path=tmp_path / "db"),
         )
-        return result, seen
+        return result, seen, received_scores
 
     return simulate, request
 
@@ -407,26 +415,227 @@ def rework_case(workflow_inputs, tmp_path):
 @pytest.mark.asyncio
 async def test_rework_delivers_disputed_field_source_and_reason_to_enrichment(rework_case):
     simulate, request = rework_case
-    _, seen = await simulate(updated=True)
+
+    _, seen, _ = await simulate(updated=True)
+
     assert seen == [request]
 
 
 @pytest.mark.asyncio
-async def test_rework_scores_refreshed_record_before_recommendation(rework_case):
+async def test_rework_passes_updated_revenue_score_to_recommendation(rework_case):
     simulate, _ = rework_case
-    result, _ = await simulate(updated=True)
-    assert result["recommendation_result"].decision == "approve"
+
+    _, _, received_scores = await simulate(updated=True)
+
+    assert received_scores == [5]
 
 
 @pytest.mark.asyncio
 async def test_unchanged_disputed_evidence_opens_review_ticket(rework_case):
     simulate, _ = rework_case
-    result, _ = await simulate()
+
+    result, _, _ = await simulate()
+
     assert result["recommendation_result"].ticket_id is not None
 
 
 @pytest.mark.asyncio
 async def test_rework_stops_after_two_backward_transitions(rework_case):
     simulate, _ = rework_case
-    _, seen = await simulate(updated=True, requests=3)
+
+    _, seen, _ = await simulate(updated=True, requests=3)
+
     assert len(seen) == 2
+
+
+@pytest.mark.asyncio
+async def test_enrichment_service_timeout_flags_case_for_review(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    # Simulate an unavailable registry; incomplete identity must bypass model recommendation.
+    async def unavailable(applicant):
+        raise TimeoutError
+
+    async def unexpected_recommendation(facts):
+        raise AssertionError("Unverified registry identity reached model recommendation")
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "enrichment": unavailable},
+        recommendation=unexpected_recommendation,
+        records_path=ROOT / "data/enrichment.json",
+        case_run=CaseRun(path=tmp_path / "db"),
+    )
+
+    assert result["failure"] == {
+        "stage": "enrichment",
+        "reason": "External service error (TimeoutError)",
+    }
+
+
+@pytest.mark.asyncio
+async def test_research_refuses_replacement_snapshot_for_another_company(rework_case):
+    simulate, _ = rework_case
+
+    result, _, _ = await simulate(changed_company=True)
+
+    assert result["failure"] == {
+        "stage": "enrichment",
+        "reason": "Recheck requires evidence for the same company",
+    }
+
+
+@pytest.mark.asyncio
+async def test_recheck_progress_names_requested_evidence(rework_case):
+    from io import StringIO
+
+    from underwriting.progress import TerminalProgress
+
+    stream = StringIO()
+    simulate, _ = rework_case
+
+    await simulate(callbacks=[TerminalProgress(stream)])
+
+    assert "RECHECK  Risk scoring  financials → Enrichment · Verify revenue." in stream.getvalue()
+
+
+@pytest.mark.asyncio
+async def test_scoring_checkpoint_surfaces_provider_timeout(workflow_inputs):
+    from anthropic import APITimeoutError
+
+    from underwriting.cli import _TimeoutModel
+    from underwriting.risk_scoring import risk_scoring_agent
+    from underwriting.workflow import run_scoring_workflow
+
+    score = partial(risk_scoring_agent, model=_TimeoutModel(responses=[]))
+
+    with pytest.raises(APITimeoutError):
+        await run_scoring_workflow(
+            **{**workflow_inputs, "scoring": score}, records_path=ROOT / "data/enrichment.json"
+        )
+
+
+@pytest.mark.asyncio
+async def test_scoring_checkpoint_surfaces_evidence_recheck(workflow_inputs):
+    from underwriting.rework import RecheckRequested
+    from underwriting.risk_scoring import risk_scoring_agent
+    from underwriting.workflow import run_scoring_workflow
+
+    # Request an evidence recheck through the scorer's real structured response contract.
+    request = {"field": "financials", "source_id": "local-mock-A", "reason": "Verify revenue."}
+    model = FakeMessagesListChatModel(
+        responses=[AIMessage(content=json.dumps({"rework": request}))]
+    )
+    score = partial(risk_scoring_agent, model=model)
+
+    with pytest.raises(RecheckRequested, match="financials"):
+        await run_scoring_workflow(
+            **{**workflow_inputs, "scoring": score}, records_path=ROOT / "data/enrichment.json"
+        )
+
+
+@pytest.mark.asyncio
+async def test_invalid_private_record_reports_missing_field(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    records = json.loads((ROOT / "data/enrichment.json").read_text())
+    del records[0]["financials"]["annual_revenue"]
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(records))
+
+    # A schema failure must refer the case without consulting the recommendation model.
+    async def unexpected(facts):
+        raise AssertionError("Invalid financial evidence reached recommendation")
+
+    result = await run_recommendation_workflow(
+        **workflow_inputs,
+        records_path=path,
+        case_run=CaseRun(path=tmp_path / "db"),
+        recommendation=unexpected,
+    )
+
+    assert result["failure"] == {
+        "stage": "enrichment",
+        "reason": "Invalid structured result (financials.annual_revenue)",
+    }
+
+
+@pytest.mark.asyncio
+async def test_unresolved_identity_blocks_registry_research(intake_draft, workflow_inputs):
+    from underwriting.workflow import run_intake_enrichment
+
+    intake_draft["fields"]["state"] = None
+    intake_draft["issues"].append({"field": "state", "code": "ambiguous"})
+
+    from underwriting.intake import IntakeValidationError
+
+    with pytest.raises(IntakeValidationError, match="requires a company name and state"):
+        await run_intake_enrichment(
+            workflow_inputs["documents"],
+            intake=workflow_inputs["intake"],
+            enrichment=workflow_inputs["enrichment"],
+        )
+
+
+@pytest.mark.asyncio
+async def test_score_from_unrelated_source_refers_case(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    # Return a valid score with the wrong provenance to exercise the handoff check.
+    async def score(evidence, **kwargs):
+        result = await workflow_inputs["scoring"](evidence, **kwargs)
+        return result.model_copy(update={"source_id": "unrelated-record"})
+
+    async def unexpected(facts):
+        raise AssertionError("Unmatched evidence reached recommendation")
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "scoring": score},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=unexpected,
+        case_run=CaseRun(path=tmp_path / "db"),
+    )
+
+    assert result["failure"] == {
+        "stage": "recommendation",
+        "reason": "Recommendation requires scoring and activity evidence from the same record",
+    }
+
+
+@pytest.mark.asyncio
+async def test_full_graph_reviews_matched_inspection_evidence_before_scoring(workflow_inputs):
+    from underwriting.enrichment import InspectionFinding
+    from underwriting.recommendation.agent import Recommendation
+    from underwriting.workflow import run_recommendation_workflow
+
+    # Stand in for policy retrieval and record exactly what reaches the scoring boundary.
+    async def review(evidence):
+        return InspectionFinding(
+            status=evidence.status,
+            citation="commercial-gl-v1#inspections",
+            reason=evidence.source_id,
+        )
+
+    score = workflow_inputs.pop("scoring")
+    received = []
+
+    async def capture(evidence, **scope):
+        received.append(evidence["inspection_review"])
+        return await score(evidence, **scope)
+
+    async def approve(facts):
+        return Recommendation(decision="approve", reason="Reviewed case.", ticket_id=None)
+
+    await run_recommendation_workflow(
+        **workflow_inputs,
+        records_path=ROOT / "data/enrichment.json",
+        inspection_review=review,
+        scoring=capture,
+        recommendation=approve,
+    )
+
+    assert received == [
+        {"status": "present", "citation": "commercial-gl-v1#inspections", "reason": "local-mock-A"}
+    ]

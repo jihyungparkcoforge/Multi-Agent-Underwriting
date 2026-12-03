@@ -263,3 +263,54 @@ async def test_risk_scoring_accepts_revenue_code_copied_from_supplied_rules(veri
     )
 
     assert result.factor_codes == ["revenue"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param({"factor_codes": []}, id="score-alongside-recheck"),
+        pytest.param(
+            {
+                "rework": {
+                    "field": "financials",
+                    "source_id": "other-case",
+                    "reason": "Verify revenue.",
+                }
+            },
+            id="wrong-evidence-source",
+        ),
+    ],
+)
+async def test_scoring_rejects_invalid_recheck(verified_record, change):
+    rework = {
+        "field": "financials",
+        "source_id": verified_record["source_id"],
+        "reason": "Verify revenue.",
+    }
+    # Replace the model reply so the real scorer validates a malformed recheck.
+    reply = AIMessage(content=json.dumps({"rework": rework, **change}))
+    model = FakeMessagesListChatModel(responses=[reply])
+
+    with pytest.raises(ValueError, match="current evidence and omit factor codes"):
+        await risk_scoring.risk_scoring_agent(
+            verified_record, company_id="A", as_of=AS_OF, model=model
+        )
+
+
+def test_factor_points_rejects_business_established_after_snapshot(verified_record):
+    verified_record["established_date"] = "2026-12-02"
+    record = RiskEvidence.model_validate(verified_record)
+
+    with pytest.raises(ValueError, match="Establishment date is in the future"):
+        factor_points(record, "A", AS_OF)
+
+
+def test_new_policy_metric_requires_scoring_implementation(verified_record, monkeypatch):
+    from underwriting.policy import active_policy
+
+    record = RiskEvidence.model_validate(verified_record)
+    monkeypatch.setitem(active_policy()["metrics"], "new_metric", {})
+
+    with pytest.raises(ValueError, match="No scoring implementation for.*new_metric"):
+        factor_points(record, "A", AS_OF)

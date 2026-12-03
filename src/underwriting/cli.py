@@ -6,9 +6,10 @@ import json
 import os
 import sys
 import tomllib
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from datetime import date
-from functools import partial
+from functools import cache, partial
 from pathlib import Path
 from uuid import UUID
 
@@ -20,7 +21,8 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tracers.langchain import wait_for_all_tracers
 
 from underwriting.case_memory import CaseRun
-from underwriting.enrichment import enrichment_agent
+from underwriting.enrichment import enrichment_agent, review_inspections
+from underwriting.enrichment.policy_search import PolicyEmbeddingCache, build_policy_search
 from underwriting.intake import pdf_intake_agent
 from underwriting.intake.pdf import PdfDocument
 from underwriting.progress import TerminalProgress, display_report
@@ -30,7 +32,7 @@ from underwriting.providers.fallback import (
     with_provider_fallback,
 )
 from underwriting.providers.foundry import reasoning_model
-from underwriting.providers.gemini import create_chat_model
+from underwriting.providers.gemini import create_chat_model, create_policy_embeddings
 from underwriting.recommendation import recommendation_agent
 from underwriting.risk_scoring import risk_scoring_agent
 from underwriting.workflow import RecommendationResult, run_recommendation_workflow
@@ -68,12 +70,14 @@ def parse_options(
         help="Simulate a scoring timeout to demonstrate retries and human referral",
     )
     args = parser.parse_args(argv)
+
     try:
         defaults = tomllib.loads(config_path.read_text())
         filename = args.pdf if args.pdf is not None else defaults["pdf"]
         cutoff = args.date or defaults["date"]
     except (OSError, KeyError, tomllib.TOMLDecodeError) as exc:
         parser.error(f"Invalid configuration in {config_path}: {exc}")
+
     if (
         not isinstance(filename, str)
         or Path(filename).name != filename
@@ -82,6 +86,7 @@ def parse_options(
         parser.error("pdf must name a PDF in data/pdf")
     if type(cutoff) is not date:
         parser.error("date must be a TOML date (YYYY-MM-DD)")
+
     configured = bool(os.environ.get("OPENROUTER_API_KEY"))
     return Options(
         filename, cutoff, args.timeout, configured and not args.no_fallback and not args.timeout
@@ -139,17 +144,31 @@ async def _execute(
     score = bind("risk_scoring", risk_scoring_agent, score_model, case_run=case)
     recommend = bind("recommendation", recommendation_agent, foundry, case_run=case)
     records = ROOT / "data/enrichment.json"
-    return await run_recommendation_workflow(
-        [document],
-        intake=intake,
-        enrichment=enrich,
-        scoring=score,
-        recommendation=recommend,
-        records_path=records,
-        as_of=options.date,
-        config=trace,
-        case_run=case,
-    )
+
+    with ExitStack() as resources:
+
+        @cache
+        def policy_search():
+            embeddings = create_policy_embeddings()
+            resources.callback(embeddings.client.close)
+            return build_policy_search(PolicyEmbeddingCache(embeddings, embeddings.model))
+
+        async def review(evidence, *, model):
+            search = await asyncio.to_thread(policy_search)
+            return await review_inspections(evidence, model=model, search=search, case_run=case)
+
+        return await run_recommendation_workflow(
+            [document],
+            intake=intake,
+            enrichment=enrich,
+            scoring=score,
+            inspection_review=bind("inspection_review", review, foundry),
+            recommendation=recommend,
+            records_path=records,
+            as_of=options.date,
+            config=trace,
+            case_run=case,
+        )
 
 
 def _write_report(
@@ -169,18 +188,23 @@ def _write_report(
         "company_name": fields.get("company_name"),
         "state": fields.get("state"),
         "registry_records": [asdict(r) for r in enrichment.registry_records] if enrichment else [],
+        "inspection_review": enrichment.inspection_review.model_dump()
+        if enrichment and enrichment.inspection_review
+        else None,
         "risk": risk.model_dump() if risk else None,
         "discrepancies": [d.model_dump() for d in enrichment.discrepancies] if enrichment else [],
         "recommendation": result["recommendation_result"].model_dump(),
         "failure": result["failure"],
         "rechecks": [r.model_dump() for r in result["rechecks"]],
     }
+
     output = case.path.parent / "recommendation-handoff" / f"{case.run_id}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(report, indent=2)
     pending = output.with_suffix(".tmp")
     pending.write_text(content + "\n")
     pending.replace(output)
+
     display_report(report, Path("artifacts") / output.parent.name / output.name, sys.stdout)
 
 
@@ -188,6 +212,7 @@ async def run(options: Options) -> None:
     document = PdfDocument("application", (ROOT / "data/pdf" / options.pdf).read_bytes())
     case = CaseRun.for_application(document.content, options.date, ROOT / "artifacts/cases.sqlite3")
     print(f"Underwriting {options.pdf} · {options.date}", file=sys.stderr, flush=True)
+
     gemini = create_chat_model()
     try:
         async with reasoning_model() as foundry:

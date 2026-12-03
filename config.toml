@@ -1,3 +1,9 @@
 # Synthetic application in data/pdf and exact underwriting snapshot date (including claim-history completeness).
 pdf = "office-services.pdf"
 date = 2026-12-01
+
+# Environment variables with the same names override these defaults.
+[models]
+GEMINI_MODEL = "gemini-4-neon"
+GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
+OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5"

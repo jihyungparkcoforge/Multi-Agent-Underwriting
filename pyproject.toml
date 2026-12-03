@@ -16,6 +16,7 @@ dependencies = [
     "numpy>=2.4.6",
     "pydantic>=2.14.4",
     "pypdf>=7.2.0",
+    "pytest-cov>=7.1.0",
     "python-dotenv>=1.2.4",
 ]
 

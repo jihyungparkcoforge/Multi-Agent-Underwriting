@@ -45,11 +45,13 @@ def discrepancy_tool(
         )
         if not cited:
             return "Quote the supplied application evidence and cite its document and page.", None
+
         text = company_pages.get(website_id, "")
         if not all(s.casefold() in text.casefold() for s in (company, state)) or not _contains(
             text, website_quote
         ):
             return "Read the matched company's website and quote its opposing claim.", None
+
         return "Discrepancy recorded.", OperationsDiscrepancy(
             activity=activity,
             application_affirms=affirmed_by == "application",

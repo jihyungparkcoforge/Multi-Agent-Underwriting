@@ -1,164 +1,80 @@
 # Multi-Agent Underwriting
 
-A commercial insurance underwriting lab with four independently testable LLM agents: intake, enrichment, risk scoring, and recommendation. The project uses its own synthetic business applications, local enrichment records, and fictional underwriting rules. The pipeline uses case-scoped shared state, bounded rework, deterministic policy validation, and explicit failure handling. Premium pricing and binding coverage are outside scope.
+This lab evaluates commercial general liability applications against a fictional underwriting policy. It reads an application PDF, verifies the business against public and private records, calculates a risk score, and recommends approval, denial, or human review. Referrals open a ticket in SQLite. The [case inventory](evaluation/README.md) covers 20 synthetic businesses.
 
-Standalone PDF intake now validates documents and evidence-linked extraction
-through a LangChain agent using Gemini. It chooses between validating a draft
-and rejecting the extraction with a reason. A failed validation allows one further turn. A live check with the earlier 13-field schema returned 13/13 matching fields.
-The current schema requests 12 fields. This result documents the standalone intake checkpoint. See [PDF intake evidence](docs/evidence/intake-pdf/README.md).
+## Architecture
 
-PDF submissions are limited to 10 MiB and 10 pages in total; encrypted or unreadable
-PDFs are rejected before calling the model. Set `GEMINI_API_KEY` in the ignored
-`.env`; `GEMINI_MODEL` defaults to `gemini-4-neon`. Run the standalone check:
+LangGraph keeps one in-memory case record per application. The four stages update that record as the case moves from a submitted PDF to a disposition. SQLite retains human-review tickets after the run.
 
-```bash
-PYTHONPATH=src uv run --locked --env-file .env python scripts/check_pdf_intake.py
-```
+![Underwriting workflow showing evidence sources, extraction correction, scoring retries, and referral tickets.](docs/architecture/workflow.svg)
 
-The script sends the committed synthetic PDF, writes extraction results and field comparisons under ignored `artifacts/intake/`. It does not send
-expected answers. Provider errors are recorded without credential-bearing details.
+Intake and enrichment use tools to validate the PDF extraction and research the business. After matching the dated company record, enrichment searches the insurer’s policy for its inspection requirement. The verified finding and clause citation accompany the evidence sent to scoring and appear in the JSON report. Scoring and recommendation each make one structured Claude call on the normal path. Python checks the selected risk factors, calculates the score, and validates the proposed decision against the verified activity and outstanding issues. If scoring exhausts its retries, the recommendation node opens a ticket directly and records the failure reason. [Workflow implementation](src/underwriting/workflow.py) · [Underwriting policy](src/underwriting/policy.json)
 
-## Standalone policy enrichment
+Policy clause embeddings are cached by model and exact clause text in `artifacts/policy-embeddings.sqlite3`, which persists across Docker runs. Each search embeds its query and ranks the current policy clauses in memory.
 
-Run the missing-inspection-record case with the configured Gemini embedding key and Foundry deployment:
+Scoring can send a disputed evidence field, source ID and reason back to enrichment. A changed field is scored again. An unchanged field or an exhausted two-recheck budget sends the case to human review. The CLI shows each backward transition as `RECHECK`, and the JSON report lists the requests under `rechecks`.
 
-```bash
-PYTHONPATH=src uv run --locked --env-file .env python scripts/check_policy_enrichment.py
-```
+For example, the roofing application scored zero and was denied because the policy excludes roofing. The repair shop scored 42 and went to human review. Both decisions can be inspected in the [recorded application runs](docs/evidence/four-stage/README.md).
 
-The run embeds the insurer's evidence requirements in `src/underwriting/policy.json`
-once and keeps the index in memory. The enrichment agent queries the index through
-`search_policy`. It returns an inspection status, a retrieved clause citation and
-a reason. Missing inspection records require an unknown status. Claude on Microsoft Foundry performs the reasoning step. Set
-`ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`, and `FOUNDRY_MODEL` in
-the local `.env`. PDF extraction continues to use Gemini. `GEMINI_EMBEDDING_MODEL` selects the remote
-embedding deployment used for policy passages and search queries.
+## Run an application
 
-## Run the tests with Docker
+Install Docker with Compose. In the repository root, create a local `.env` from [.env.example](.env.example) and set the following values:
 
-From the project root, run:
+| Variable | Value |
+| --- | --- |
+| `GEMINI_API_KEY` | Gemini API key for PDF intake and policy embeddings |
+| `ANTHROPIC_FOUNDRY_RESOURCE` | Microsoft Foundry resource name |
+| `ANTHROPIC_FOUNDRY_API_KEY` | API key for that resource |
+| `FOUNDRY_MODEL` | Claude deployment name in Foundry |
 
-```bash
-./scripts/test-docker
-```
-
-The script starts Docker Desktop if needed, starts the mock publishers and waits for the search API, and runs
-pytest inside an isolated Compose project. The web health check verifies server readiness.
-It returns the pytest exit status and removes the test containers and network.
-The tests require Docker with Compose and run without API keys.
-
-## Run the lab with Docker Compose
-
-Set `GEMINI_API_KEY`, `ANTHROPIC_FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY`
-and `FOUNDRY_MODEL` in the local `.env`. From the repository root, run all four stages:
+Run the default office-services application through all four stages:
 
 ```bash
 docker compose up --build --exit-code-from underwriting
 ```
+
+An interactive terminal shows the decision, verified score, reason and review ticket. Use `docker compose run -T --rm underwriting` for JSON on stdout. Each run also saves its JSON report to `artifacts/recommendation-handoff/<run_id>.json`. The report includes the matched business, risk score, decision, reason, and ticket ID when human review is required. Tickets are stored in `artifacts/cases.sqlite3`.
 
 The CLI assigns the same case UUID to identical PDF bytes evaluated on the same snapshot date.
 Each execution gets a fresh run UUID. Repeated referrals reuse the open ticket for that case. Reports include its UUID and SQLite ticket number.
 If a stage fails evidence or model validation, the full workflow records the failed stage and reason
 in the report, preserves completed stage results, and opens or reuses a human-review ticket.
 
-Edit [config.toml](config.toml) to change the default application filename or the
-exact snapshot date used to select and score evidence. Compose mounts this file read-only.
-For a single run, pass options to the underwriting service:
+## Choose a case
+
+[config.toml](config.toml) sets the default PDF and evidence snapshot date. To override either for one application, pass flags to the underwriting service:
 
 ```bash
-docker compose run --build --rm underwriting --pdf example-repair-shop.pdf
-docker compose run --build --rm underwriting --timeout
+docker compose run --build --rm underwriting --pdf example-repair-shop.pdf --date 2026-12-01
 ```
 
-`--date YYYY-MM-DD` requires an evidence snapshot and complete claim ledger on that exact date. The supplied records are dated 2026-12-01.
-One-off Compose runs
-leave their dependency services available for the next case. Use `docker compose down`
-when finished. To inspect CLI options without starting services, run
-`docker compose run --build --rm --no-deps underwriting --help`.
+| Option | Effect |
+| --- | --- |
+| `--pdf FILE.pdf` | Read a file by name from [data/pdf](data/pdf/). |
+| `--date YYYY-MM-DD` | Require a snapshot and a claims ledger complete on this exact date. The supplied records are dated 2026-12-01. |
+| `--no-fallback` | Disable automatic OpenRouter recovery for this run. Use for benchmarks. |
+| `--timeout` | Simulate a persistent scoring timeout in the full workflow. After three failed attempts, the case goes to human review. |
 
-The [evaluation case inventory](evaluation/README.md) covers twenty synthetic businesses, including five designated policy edge cases.
-Docker renders each business's registry entry and company page from shared layouts and
-public profile data. Private claims, financials, and expected outcomes stay outside the search index.
-
-Gemini extracts the application PDF. LangGraph passes the validated company name and
-state to Foundry for registry research. Enrichment selects the dated private record
-for the matched registry ID. Scoring checks the model-selected risk factors against that
-evidence and calculates the score in Python. Recommendation receives the score, activity
-classification from the matched record, its source, and unresolved intake issues. The run
-saves the matched records, score, decision, ticket ID, and run ID under
-`artifacts/recommendation-handoff/`. An interactive terminal shows the decision, score, reason and ticket.
-Use `docker compose run -T --rm underwriting` for JSON on stdout. Compose stops the services
-when the workflow exits. Set `MOCK_WEB_PORT` to change the search service's host port.
-Inside Compose, the enrichment tool queries `http://mock-web:8080/search` and reads
-result URLs from the independent `public-site` and `company-site` publishers.
-Only the mock service indexes fixture files. The agent accesses publications over HTTP.
-
-Scoring can send a disputed evidence field, source ID and reason back to enrichment. A changed field is scored again. An unchanged field or an exhausted two-recheck budget sends the case to human review. The CLI shows each backward transition as `RECHECK`, and the JSON report lists the requests under `rechecks`.
-
-To enable automatic recovery, set `OPENROUTER_API_KEY` in `.env`. The default model is `anthropic/claude-sonnet-4.6`; set `OPENROUTER_MODEL` to override it.
+To enable automatic recovery, set `OPENROUTER_API_KEY` in `.env`. Model defaults are in the `[models]` section of [config.toml](config.toml). A nonempty environment setting overrides the corresponding model.
 Choose a deployment that supports PDFs, tool calls, and structured outputs. If a primary model
 times out, returns a server error, or rate-limits the request, the CLI prints `FALLBACK` before
 sending the affected stage to OpenRouter once. The final JSON records the stage and model.
 Validation and policy failures follow the usual review path. The timeout demo disables fallback.
 
-Use `--no-fallback` for benchmark runs.
+One-off runs keep the search service and publishers available for the next application. Run `docker compose down` when finished.
 
-To capture the run in LangSmith, set `LANGSMITH_TRACING=true` and
-`LANGSMITH_API_KEY` in the local `.env` before running Compose. The default
-`LANGSMITH_PROJECT` is `multi-agent-underwriting`. Open the `underwriting_pipeline` trace for the printed run ID to inspect all four stages,
-their inputs and outputs, durations, and model token usage.
+## Tracing and tests
 
-See the [case F failure demonstration](docs/evidence/scoring-timeout/README.md) for the replay command, terminal output, and retry trace.
+To trace a live case, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env`. Find the printed run ID in the LangSmith project `multi-agent-underwriting` to inspect stage inputs, outputs, durations, and model token usage. The lab includes a [cost and latency analysis](docs/evidence/cost-latency/README.md) and a [timeout replay with terminal output](docs/evidence/scoring-timeout/README.md).
 
-The [case cost and latency analysis](docs/evidence/cost-latency/README.md) reconciles three completed runs with published model rates and assesses interactive and overnight use.
-
-## Assignment and later benchmarking
-
-The [original assignment](docs/assignment.txt) is preserved verbatim for future reference. The required implementation uses project-owned mock data and demonstrates all four stages on at least three applications, followed by a separate retry-then-escalate failure demonstration.
-
-Snorkel UNDERWRITE is reserved for a later comparison in the ignored `bench/` directory. Its tasks and labels do not define the assignment's business policy or agent contracts. Before that experiment, verify access to the original tools, guidelines, and evaluation protocol. Do not describe an adapted experiment as a reproduction of the published benchmark.
-
-## Development environment
-
-Use Python 3.11 and uv. CI uses uv 0.6.14, matching the initial lockfile-generation environment.
+Run the full test suite, including the Docker-hosted search service, without provider credentials:
 
 ```bash
-uv sync --locked
+./scripts/test-docker
 ```
 
-Commit `pyproject.toml`, `uv.lock`, and `.python-version` together when changing the environment. The local `.venv` directory is ignored. Add dependencies through `uv add` or `uv add --dev`; add provider/runtime dependencies when the corresponding stage needs them.
-
-Live model configuration is not required for setup or deterministic unit tests. `.env.example` documents the planned deployment setting; store actual values and provider credentials in an ignored local `.env` file when implementing the integration.
-
-## Test-driven development
-
-For each stage, write a focused test, observe its expected failure, implement the behavior, and refactor after the test passes. Preserve separate test and implementation commits. Confirm standalone agent behavior before connecting stages, and capture the two-agent handoff and trace before adding the remaining agents.
-
-Once Python source and tests have been introduced, run:
+For fast local tests with Python 3.11 and uv:
 
 ```bash
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked pyright
-uv run --locked pytest -v
+uv run --locked pytest -m "not slow"
 ```
-
-Optional coverage reporting after implementation:
-
-```bash
-uv run --locked pytest --cov=src --cov-report=term-missing
-```
-
-Unit tests use controlled external responses; live model checks are separate evidence and do not run in the default CI job.
-
-## Initial CI behavior
-
-During the design/setup stage, CI installs locked dependencies and checks the commit for whitespace problems. It explicitly reports that code checks and pytest were skipped because there are no committed Python files. This is environment validation, not evidence of passing agent tests.
-
-As soon as any Python file is committed, CI runs lint, formatting, type checks, and pytest. An empty test suite is then a failure; pytest's no-tests exit code is not suppressed. Merge completed stages only after required checks pass.
-
-## Repository hygiene
-
-Keep local credentials, virtual environments, caches, coverage reports, and raw run artifacts out of Git. Use `artifacts/`, `logs/`, or `traces/` for local generated output. Keep benchmark downloads, runners, and comparison results in the ignored `bench/` directory. Review evidence for credentials before publishing selected logs or screenshots under `docs/evidence/`.
-
-Mock JSON datasets, shared Markdown/PDF documents, and curated evidence remain trackable. The ignore rules deliberately avoid blanket exclusions for JSON, JSONL, or PDF files. Ignoring a file does not remove it from Git if it has already been tracked.

@@ -31,24 +31,35 @@ def test_evaluation_covers_five_named_policy_edges():
     }
 
 
-@pytest.mark.parametrize("case", CASES, ids=[c["company_id"] for c in CASES])
-def test_case_evidence_matches_hand_calculated_score_and_decision(case):
+@pytest.fixture
+def case_record(case):
     records = json.loads((ROOT / "data/enrichment.json").read_text())
-    company = case["company_id"]
-    record = RiskEvidence.model_validate(
-        next(row for row in records if row["company_id"] == company)
+    return RiskEvidence.model_validate(
+        next(row for row in records if row["company_id"] == case["company_id"])
     )
 
-    points = factor_points(record, company, date.fromisoformat(EXPECTED["application_date"]))
-    score = sum(points.values())
+
+@pytest.mark.parametrize("case", CASES, ids=[c["company_id"] for c in CASES])
+def test_case_evidence_matches_hand_calculated_score(case, case_record):
+    as_of = date.fromisoformat(EXPECTED["application_date"])
+
+    points = factor_points(case_record, case["company_id"], as_of)
+
+    assert sum(points.values()) == case["score"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["company_id"] for c in CASES])
+def test_case_expected_score_yields_labeled_decision(case, case_record):
     facts = DecisionFacts(
-        score=score,
-        activity=classify_activity(record.activity_codes),
-        activity_source=record.source_id,
+        score=case["score"],
+        activity=classify_activity(case_record.activity_codes),
+        activity_source=case_record.source_id,
         issues=(),
     )
 
-    assert (score, required_decision(facts)) == (case["score"], case["decision"])
+    decision = required_decision(facts)
+
+    assert decision == case["decision"]
 
 
 @pytest.mark.slow

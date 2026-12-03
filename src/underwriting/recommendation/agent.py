@@ -66,6 +66,7 @@ def refer_failure(run: CaseRun, reason: str, facts: DecisionFacts | None = None)
         facts = DecisionFacts(
             score=None, activity="unknown", activity_source=None, issues=(reason,)
         )
+
     ticket_id, ticket_uuid = open_ticket(run, facts.model_dump_json(), reason)
     return Recommendation(
         decision="escalate", reason=reason, ticket_id=ticket_id, ticket_uuid=ticket_uuid
@@ -81,15 +82,19 @@ async def recommendation_agent(
     prompt = RECOMMENDATION.format(
         version=policy["version"], threshold=policy["escalation_threshold"]
     )
+
     reply = await model.ainvoke(
         [SystemMessage(prompt), HumanMessage(facts.model_dump_json())],
         response_format=Proposal.model_json_schema(),
     )
     case_run.save_messages("recommendation", [reply])
+
     proposal = Proposal.model_validate_json(reply.text)
     if proposal.decision != expected:
         raise ValueError("Recommendation contradicts the verified underwriting policy")
+
     ticket_id, ticket_uuid = None, None
     if proposal.decision == "escalate":
         ticket_id, ticket_uuid = open_ticket(case_run, facts.model_dump_json(), proposal.reason)
+
     return Recommendation(**proposal.model_dump(), ticket_id=ticket_id, ticket_uuid=ticket_uuid)

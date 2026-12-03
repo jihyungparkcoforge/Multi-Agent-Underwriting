@@ -195,3 +195,116 @@ async def test_enrichment_reports_j_disagreement_between_application_and_read_we
     )
 
     assert matches_discrepancy([d.model_dump() for d in result.discrepancies], expected)
+
+
+def test_ambiguous_registrations_block_private_record_attachment(tmp_path):
+    from datetime import date
+
+    from underwriting.enrichment.records import attach_scoring_evidence
+
+    candidates = (SourceRecord("registry-1", APPLICANT), SourceRecord("registry-2", APPLICANT))
+    research = enrichment.EnrichmentResult(candidates)
+
+    with pytest.raises(ValueError, match="one verified registry identity"):
+        attach_scoring_evidence(APPLICANT, research, tmp_path / "records.json", date(2026, 12, 1))
+
+
+@pytest.mark.asyncio
+async def test_read_source_rejects_page_without_publication_body():
+    from underwriting.enrichment.web_research import build_research_tools
+
+    # Serve a discoverable publication whose HTTP response is only an error-page shell.
+    def serve(request):
+        if request.url.path == "/search":
+            return httpx.Response(
+                200,
+                json=[
+                    {"source_id": "r1", "publisher": "public", "url": "https://registry.test/r1"}
+                ],
+            )
+        return httpx.Response(200, text="<html><title>Unavailable</title></html>")
+
+    async with httpx.AsyncClient(
+        base_url="https://registry.test", transport=httpx.MockTransport(serve)
+    ) as client:
+        search, read = build_research_tools(client)
+        await search.ainvoke({"query": "registration"})
+
+        with pytest.raises(ValueError, match="no main content"):
+            await read.ainvoke({"source_id": "r1"})
+
+
+@pytest.mark.asyncio
+async def test_recheck_details_reach_enrichment_model(registry_transport):
+    from langchain_core.messages import HumanMessage
+
+    from underwriting.intake.validation import FieldEvidence
+    from underwriting.rework import EvidenceRecheck
+
+    prompts = []
+
+    class PromptRecorder(RegistryResearchChat):
+        # Record the actual human message that the agent sends at the provider boundary.
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            prompts.extend(m.text for m in messages if isinstance(m, HumanMessage))
+            return super()._generate(messages, stop, run_manager, **kwargs)
+
+    recheck = EvidenceRecheck(field="financials", source_id="ledger-A", reason="Verify revenue.")
+    applicant = BusinessIdentity(
+        APPLICANT.company_name,
+        APPLICANT.state,
+        (FieldEvidence("company_description", "application", 1, "Services"),),
+        recheck,
+    )
+    model = PromptRecorder(responses=[AIMessage(content="Done.")])
+
+    await enrichment.enrichment_agent(
+        applicant, model=model, web_base_url="https://registry.test", transport=registry_transport
+    )
+
+    assert recheck.model_dump_json() in prompts[0]
+
+
+@pytest.mark.asyncio
+async def test_read_source_rejects_undiscovered_id(registry_transport):
+    from underwriting.enrichment.web_research import build_research_tools
+
+    async with httpx.AsyncClient(
+        base_url="https://registry.test", transport=registry_transport
+    ) as client:
+        _, read = build_research_tools(client)
+
+        result = await read.ainvoke({"source_id": "never-discovered"})
+
+    assert result == "Unknown source ID. Search for the publication first."
+
+
+@pytest.mark.asyncio
+async def test_read_company_page_retains_text_for_quote_verification():
+    from underwriting.enrichment.web_research import build_research_tools
+
+    # The HTTP transport serves a search listing and its linked company publication.
+    def serve(request):
+        if request.url.path == "/search":
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "source_id": "company-a",
+                        "publisher": "company",
+                        "url": "https://registry.test/a",
+                    }
+                ],
+            )
+        return httpx.Response(200, text="<main>Example Services operates in New York.</main>")
+
+    pages = {}
+    async with httpx.AsyncClient(
+        base_url="https://registry.test", transport=httpx.MockTransport(serve)
+    ) as client:
+        search, read = build_research_tools(client, company_pages=pages)
+        await search.ainvoke({"query": "Example Services"})
+
+        await read.ainvoke({"source_id": "company-a"})
+
+    assert pages == {"company-a": "Example Services operates in New York."}

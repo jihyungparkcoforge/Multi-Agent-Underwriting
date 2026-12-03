@@ -26,6 +26,7 @@ from underwriting.recommendation.agent import (
     classify_activity,
     refer_failure,
 )
+from underwriting.rework import EvidenceRecheck, RecheckRequested
 from underwriting.risk_scoring import RiskResult
 
 
@@ -53,11 +54,14 @@ class RecommendationResult(TypedDict):
     risk_result: RiskResult | None
     recommendation_result: Recommendation
     failure: StageFailure | None
+    rechecks: list[EvidenceRecheck]
 
 
 class _CaseState(_Submission, ScoringResult):
     recommendation_result: Recommendation
     failure: StageFailure
+    pending_recheck: EvidenceRecheck | None
+    rechecks: list[EvidenceRecheck]
 
 
 Intake = Callable[[Sequence[PdfDocument]], Awaitable[PdfIntakeResult]]
@@ -120,8 +124,19 @@ def _handoff_graph(
         operations = tuple(
             e for e in state["intake_result"].evidence if e.field == "company_description"
         )
-        applicant = BusinessIdentity(company, jurisdiction, operations)
-        return {"enrichment_result": await enrichment(applicant)}
+        request = state.get("pending_recheck")
+        applicant = BusinessIdentity(company, jurisdiction, operations, request)
+        refreshed = await enrichment(applicant)
+        if request:
+            previous = state["enrichment_result"].risk_evidence
+            current = refreshed.risk_evidence
+            if previous is None or current is None or current.company_id != previous.company_id:
+                raise ValueError("Recheck requires evidence for the same company")
+            if getattr(current, request.field) == getattr(previous, request.field):
+                raise ValueError(
+                    f"Unresolved {request.field} from {request.source_id}: {request.reason}"
+                )
+        return {"enrichment_result": refreshed, "pending_recheck": None}
 
     graph = StateGraph(_CaseState, input_schema=_Submission, output_schema=output)
     full = output is RecommendationResult
@@ -172,6 +187,13 @@ def _scoring_graph(
             try:
                 risk = await scoring(payload, company_id=evidence.company_id, as_of=as_of)
                 return {"risk_result": risk}
+            except RecheckRequested as error:
+                if not full:
+                    raise
+                history = state.get("rechecks", [])
+                if len(history) >= 2:
+                    raise ValueError(f"Evidence recheck limit reached. {error}") from error
+                return {"pending_recheck": error.request, "rechecks": [*history, error.request]}
             except (APIConnectionError, TimeoutError, ConnectionError) as error:
                 if retry_sleep is None:
                     raise
@@ -266,7 +288,17 @@ async def run_recommendation_workflow(
     )
     graph.add_node("recommendation", _stage("recommendation", recommend, True))
     graph.add_node("human_review", human_review)
-    _connect(graph, "risk_scoring", "recommendation", True)
+
+    def after_scoring(state: _CaseState) -> str:
+        if state.get("failure"):
+            return "human_review"
+        if state.get("pending_recheck"):
+            return "enrichment"
+        return "recommendation"
+
+    graph.add_conditional_edges(
+        "risk_scoring", after_scoring, ["enrichment", "recommendation", "human_review"]
+    )
     _connect(graph, "recommendation", END, True)
     graph.add_edge("human_review", END)
     result = await graph.compile(name="underwriting_pipeline").ainvoke(
@@ -278,4 +310,5 @@ async def run_recommendation_workflow(
         risk_result=result.get("risk_result"),
         recommendation_result=result["recommendation_result"],
         failure=result.get("failure"),
+        rechecks=result.get("rechecks", []),
     )

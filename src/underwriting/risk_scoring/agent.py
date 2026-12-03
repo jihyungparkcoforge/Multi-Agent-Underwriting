@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from underwriting.case_memory import CaseRun
 from underwriting.policy import active_policy, clause_id
 from underwriting.prompts import RISK_ASSESSMENT
+from underwriting.rework import EvidenceRecheck, RecheckRequested
 from underwriting.risk_scoring.policy import RiskEvidence, factor_points
 
 
@@ -19,6 +20,14 @@ class FactorAssessment(BaseModel):
 
     factor_codes: list[str]
     reason: str = Field(min_length=1)
+
+
+class ScoringReply(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    factor_codes: list[str] | None = None
+    reason: str | None = None
+    rework: EvidenceRecheck | None = None
 
 
 class RiskResult(FactorAssessment):
@@ -51,11 +60,16 @@ async def risk_scoring_agent(
             SystemMessage(RISK_ASSESSMENT + "\n" + json.dumps(scoring_policy)),
             HumanMessage(json.dumps(case)),
         ],
-        response_format=FactorAssessment.model_json_schema(),
+        response_format=ScoringReply.model_json_schema(),
     )
     run = case_run or CaseRun()
     run.save_messages("risk_scoring", [reply])
-    assessment = FactorAssessment.model_validate_json(reply.text)
+    response = ScoringReply.model_validate_json(reply.text)
+    if response.rework is not None:
+        if response.factor_codes is not None or response.rework.source_id != record.source_id:
+            raise ValueError("Rework must identify the current evidence and omit factor codes")
+        raise RecheckRequested(response.rework)
+    assessment = FactorAssessment.model_validate(response.model_dump(exclude={"rework"}))
     expected = sorted(code for code, value in points.items() if value)
     if sorted(assessment.factor_codes) != expected:
         raise ValueError("Model factor codes contradict verified evidence")

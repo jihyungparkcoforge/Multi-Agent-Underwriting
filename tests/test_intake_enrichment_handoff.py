@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, BaseMessage
 
 from underwriting.enrichment import BusinessIdentity, EnrichmentResult
 from underwriting.intake import pdf_intake_agent
@@ -372,8 +372,8 @@ def rework_case(workflow_inputs, tmp_path):
 
     async def simulate(*, updated=False, requests=1):
         # Script scoring requests; on recheck the publisher may supply a corrected snapshot.
-        replies = [AIMessage(content=json.dumps({"rework": request}))] * requests
-        replies.append(AIMessage(content='{"factor_codes":[],"reason":"Verified."}'))
+        replies: list[BaseMessage] = [AIMessage(content=json.dumps({"rework": request}))] * requests
+        replies.append(AIMessage(content='{"factor_codes":["revenue"],"reason":"Verified."}'))
         model = FakeMessagesListChatModel(responses=replies)
         seen = []
 
@@ -381,18 +381,26 @@ def rework_case(workflow_inputs, tmp_path):
             if applicant.rework:
                 seen.append(applicant.rework.model_dump())
                 if updated:
-                    records[0]["financials"]["annual_revenue"] = str(700000 - len(seen))
+                    records[0]["financials"]["annual_revenue"] = str(5000000 - len(seen))
                     path.write_text(json.dumps(records))
             return await workflow_inputs["enrichment"](applicant)
 
         async def approve(facts):
             return Recommendation(decision="approve", reason="Reviewed", ticket_id=None)
 
-        inputs = {**workflow_inputs, "enrichment": registry,
-                  "scoring": partial(risk_scoring_agent, model=model)}
+        inputs = {
+            **workflow_inputs,
+            "enrichment": registry,
+            "scoring": partial(risk_scoring_agent, model=model),
+        }
         result = await run_recommendation_workflow(
-            **inputs, records_path=path, recommendation=approve, case_run=CaseRun(path=tmp_path/"db"))
+            **inputs,
+            records_path=path,
+            recommendation=approve,
+            case_run=CaseRun(path=tmp_path / "db"),
+        )
         return result, seen
+
     return simulate, request
 
 

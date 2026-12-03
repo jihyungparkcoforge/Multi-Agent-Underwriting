@@ -21,6 +21,7 @@ from underwriting.enrichment.web_research import RegistryEntry, build_research_t
 from underwriting.intake.validation import FieldEvidence
 from underwriting.policy import clause_id
 from underwriting.prompts import INSPECTION_REVIEW, REGISTRY_RESEARCH
+from underwriting.rework import EvidenceRecheck
 from underwriting.risk_scoring.policy import RiskEvidence
 
 
@@ -29,6 +30,8 @@ class BusinessIdentity:
     company_name: str
     state: str
     operations: tuple[FieldEvidence, ...] = field(default=(), compare=False)
+
+    rework: EvidenceRecheck | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -132,6 +135,11 @@ async def enrichment_agent(
         if applicant.operations:
             request += "\nDeclared operations evidence: " + json.dumps(
                 [asdict(e) for e in applicant.operations]
+            )
+        if applicant.rework:
+            request += (
+                "\nScoring requested a recheck of this evidence: "
+                + applicant.rework.model_dump_json()
             )
         state = await agent.ainvoke({"messages": [HumanMessage(content=request)]})
 

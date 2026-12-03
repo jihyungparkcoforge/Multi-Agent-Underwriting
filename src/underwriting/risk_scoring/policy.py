@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from underwriting.policy import active_policy
+from underwriting.rework import EvidenceRecheck, RecheckRequested
 
 Money = Annotated[Decimal, Field(ge=0, allow_inf_nan=False)]
 ControlStatus = Literal["present", "absent", "unknown"]
@@ -104,6 +105,12 @@ def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[st
         raise ValueError(f"No scoring implementation for: {sorted(missing)}")
     for control, status in record.safety_controls.model_dump().items():
         if status == "unknown":
-            raise ValueError(f"Unresolved safety control: {control}")
+            raise RecheckRequested(
+                EvidenceRecheck(
+                    field="safety_controls",
+                    source_id=record.source_id,
+                    reason=f"Unresolved safety control: {control}",
+                )
+            )
         points[control] = policy["metrics"]["safety_controls"]["points_by_status"][status]
     return points

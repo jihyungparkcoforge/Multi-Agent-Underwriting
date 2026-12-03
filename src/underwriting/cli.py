@@ -128,6 +128,7 @@ def _write_report(case: CaseRun, options: Options, result: RecommendationResult)
         "discrepancies": [d.model_dump() for d in enrichment.discrepancies] if enrichment else [],
         "recommendation": result["recommendation_result"].model_dump(),
         "failure": result["failure"],
+        "rechecks": [r.model_dump() for r in result["rechecks"]],
     }
     output = case.path.parent / "recommendation-handoff" / f"{case.run_id}.json"
     output.parent.mkdir(parents=True, exist_ok=True)

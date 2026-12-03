@@ -14,7 +14,7 @@ STAGES = {
     "recommendation": "Recommendation",
     "human_review": "Human review",
 }
-COLORS = {"RUN": "36", "TOOL": "34", "DONE": "32", "REVIEW": "33", "FAILED": "31"}
+COLORS = {"RUN": "36", "TOOL": "34", "DONE": "32", "REVIEW": "33", "FAILED": "31", "RECHECK": "33"}
 
 
 class TerminalProgress(BaseCallbackHandler):
@@ -48,6 +48,9 @@ class TerminalProgress(BaseCallbackHandler):
         duration = f"{monotonic() - start:.1f}s"
         if failure := outputs.get("failure"):
             self._line("FAILED", stage, f"{failure['reason']}  ({duration})")
+            return
+        if request := outputs.get("pending_recheck"):
+            self._line("RECHECK", stage, f"{request.field} → Enrichment · {request.reason}")
             return
         status = "DONE"
         detail = ""

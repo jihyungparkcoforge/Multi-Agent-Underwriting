@@ -92,6 +92,8 @@ Inside Compose, the enrichment tool queries `http://mock-web:8080/search` and re
 result URLs from the independent `public-site` and `company-site` publishers.
 Only the mock service indexes fixture files. The agent accesses publications over HTTP.
 
+Scoring can send a disputed evidence field, source ID and reason back to enrichment. A changed field is scored again. An unchanged field or an exhausted two-recheck budget sends the case to human review. The CLI shows each backward transition as `RECHECK`, and the JSON report lists the requests under `rechecks`.
+
 To capture the run in LangSmith, set `LANGSMITH_TRACING=true` and
 `LANGSMITH_API_KEY` in the local `.env` before running Compose. The default
 `LANGSMITH_PROJECT` is `multi-agent-underwriting`. Open the `underwriting_pipeline` trace for the printed run ID to inspect all four stages,

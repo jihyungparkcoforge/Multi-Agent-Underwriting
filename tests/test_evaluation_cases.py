@@ -70,3 +70,27 @@ async def test_registry_page_identifies_company_in_application(case, mock_web_ur
         page = await read.ainvoke({"source_id": record["registry_source_id"]})
 
     assert f"Registered name {applicant['company_name']}" in page
+
+
+@pytest.mark.parametrize(
+    "record",
+    json.loads((ROOT / "data/enrichment.json").read_text()),
+    ids=lambda row: row["company_id"],
+)
+def test_company_existed_at_start_of_reported_fiscal_year(record):
+    assert record["established_date"] <= record["financials"]["fiscal_year_start"]
+
+
+@pytest.mark.parametrize("company", ["M", "U"], ids=["two-claims", "three-claims"])
+def test_multi_claim_fixture_distinguishes_largest_loss_from_aggregate(company):
+    from bisect import bisect_left
+
+    records = json.loads((ROOT / "data/enrichment.json").read_text())
+    claims = next(row["history"]["claims"] for row in records if row["company_id"] == company)
+    limits = json.loads((ROOT / "src/underwriting/policy.json").read_text())["metrics"][
+        "largest_loss"
+    ]["upper_bounds_inclusive"]
+
+    losses = [claim["paid_amount"] + claim["outstanding_reserve"] for claim in claims]
+
+    assert bisect_left(limits, max(losses)) < bisect_left(limits, sum(losses))

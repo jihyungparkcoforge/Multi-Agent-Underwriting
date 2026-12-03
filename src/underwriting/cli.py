@@ -24,6 +24,11 @@ from underwriting.enrichment import enrichment_agent
 from underwriting.intake import pdf_intake_agent
 from underwriting.intake.pdf import PdfDocument
 from underwriting.progress import TerminalProgress, display_report
+from underwriting.providers.fallback import (
+    fallback_model_name,
+    openrouter_model,
+    with_provider_fallback,
+)
 from underwriting.providers.foundry import reasoning_model
 from underwriting.providers.gemini import create_chat_model
 from underwriting.recommendation import recommendation_agent
@@ -38,6 +43,7 @@ class Options:
     pdf: str
     date: date
     timeout: bool
+    fallback: bool = False
 
 
 def parse_options(
@@ -50,6 +56,11 @@ def parse_options(
         metavar="YYYY-MM-DD",
         type=date.fromisoformat,
         help="Require an evidence snapshot and complete claims ledger for this exact date",
+    )
+    parser.add_argument(
+        "--no-fallback",
+        action="store_true",
+        help="Disable automatic OpenRouter recovery for this run",
     )
     parser.add_argument(
         "--timeout",
@@ -71,7 +82,10 @@ def parse_options(
         parser.error("pdf must name a PDF in data/pdf")
     if type(cutoff) is not date:
         parser.error("date must be a TOML date (YYYY-MM-DD)")
-    return Options(filename, cutoff, args.timeout)
+    configured = bool(os.environ.get("OPENROUTER_API_KEY"))
+    return Options(
+        filename, cutoff, args.timeout, configured and not args.no_fallback and not args.timeout
+    )
 
 
 class _TimeoutModel(FakeMessagesListChatModel):
@@ -86,25 +100,51 @@ async def _execute(
     case: CaseRun,
     gemini: BaseChatModel,
     foundry: BaseChatModel,
+    switches: list[str],
 ) -> RecommendationResult:
     trace: RunnableConfig = {
         "run_id": UUID(case.run_id),
         "metadata": {"case_id": case.case_id},
         "callbacks": [TerminalProgress(sys.stderr)],
     }
-    intake = partial(pdf_intake_agent, model=gemini)
-    enrich = partial(
-        enrichment_agent, model=foundry, case_run=case, web_base_url=os.environ["MOCK_WEB_URL"]
+
+    def bind(name, stage, model, **settings):
+        primary = partial(stage, model=model, **settings)
+        if not options.fallback:
+            return primary
+
+        def record_switch():
+            switches.append(name)
+            print(
+                f"FALLBACK  {name}  OpenRouter · {fallback_model_name()}",
+                file=sys.stderr,
+                flush=True,
+            )
+
+        async def backup(*args, **kwargs):
+            async with openrouter_model() as secondary:
+                return await stage(*args, model=secondary, **settings, **kwargs)
+
+        return with_provider_fallback(primary, backup, record_switch)
+
+    intake = bind("intake", pdf_intake_agent, gemini)
+    enrich = bind(
+        "enrichment",
+        enrichment_agent,
+        foundry,
+        case_run=case,
+        web_base_url=os.environ["MOCK_WEB_URL"],
     )
     score_model = _TimeoutModel(responses=[]) if options.timeout else foundry
-    score = partial(risk_scoring_agent, model=score_model, case_run=case)
+    score = bind("risk_scoring", risk_scoring_agent, score_model, case_run=case)
+    recommend = bind("recommendation", recommendation_agent, foundry, case_run=case)
     records = ROOT / "data/enrichment.json"
     return await run_recommendation_workflow(
         [document],
         intake=intake,
         enrichment=enrich,
         scoring=score,
-        recommendation=partial(recommendation_agent, model=foundry, case_run=case),
+        recommendation=recommend,
         records_path=records,
         as_of=options.date,
         config=trace,
@@ -112,7 +152,9 @@ async def _execute(
     )
 
 
-def _write_report(case: CaseRun, options: Options, result: RecommendationResult) -> None:
+def _write_report(
+    case: CaseRun, options: Options, result: RecommendationResult, switches: tuple[str, ...] = ()
+) -> None:
     intake, enrichment = result["intake_result"], result["enrichment_result"]
     fields = intake.fields if intake else {}
     risk = result["risk_result"]
@@ -121,6 +163,9 @@ def _write_report(case: CaseRun, options: Options, result: RecommendationResult)
         "run_id": str(UUID(case.run_id)),
         "pdf": options.pdf,
         "snapshot_date": options.date.isoformat(),
+        "fallback_enabled": options.fallback,
+        "fallback_stages": list(switches),
+        "fallback_model": fallback_model_name() if switches else None,
         "company_name": fields.get("company_name"),
         "state": fields.get("state"),
         "registry_records": [asdict(r) for r in enrichment.registry_records] if enrichment else [],
@@ -146,8 +191,9 @@ async def run(options: Options) -> None:
     gemini = create_chat_model()
     try:
         async with reasoning_model() as foundry:
-            result = await _execute(options, document, case, gemini, foundry)
-            _write_report(case, options, result)
+            switches: list[str] = []
+            result = await _execute(options, document, case, gemini, foundry, switches)
+            _write_report(case, options, result, tuple(switches))
     finally:
         await gemini.aclose()
         wait_for_all_tracers()

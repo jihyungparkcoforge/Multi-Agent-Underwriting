@@ -10,7 +10,7 @@ from typing import Protocol, TypedDict
 from anthropic import APIConnectionError, APIStatusError, APITimeoutError
 from httpx import HTTPError
 from langchain_core.runnables import RunnableConfig
-from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
+from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError, GoogleAPIError
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
@@ -69,7 +69,9 @@ Enrich = Callable[[BusinessIdentity], Awaitable[EnrichmentResult]]
 
 
 class Score(Protocol):
-    async def __call__(self, evidence: dict, *, company_id: str, as_of: date) -> RiskResult: ...
+    def __call__(
+        self, evidence: dict, *, company_id: str, as_of: date
+    ) -> Awaitable[RiskResult]: ...
 
 
 def _stage(name: str, action, full: bool):
@@ -90,6 +92,7 @@ def _stage(name: str, action, full: bool):
             APIStatusError,
             HTTPError,
             ChatGoogleGenerativeAIError,
+            GoogleAPIError,
             ConnectionError,
             TimeoutError,
         ) as error:

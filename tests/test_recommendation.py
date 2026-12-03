@@ -140,3 +140,23 @@ async def test_replayed_referral_keeps_ticket_uuid(run):
     result = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=replay)
 
     assert str(UUID(result.ticket_uuid or "")) == first.ticket_uuid
+
+
+def test_ticket_keeps_each_runs_reason_once_on_replay(run):
+    from underwriting.recommendation.tickets import open_ticket
+
+    ticket_id, _ = open_ticket(run, "first facts", "intake timeout")
+    later = CaseRun(run.case_id, "run-2", run.path)
+    open_ticket(later, "new facts", "scoring timeout")
+
+    open_ticket(later, "new facts", "scoring timeout")
+
+    with run.connection() as db:
+        events = db.execute(
+            "SELECT run_id, facts, reason FROM ticket_events WHERE ticket_id=? ORDER BY run_id",
+            (ticket_id,),
+        ).fetchall()
+    assert events == [
+        ("run-1", "first facts", "intake timeout"),
+        ("run-2", "new facts", "scoring timeout"),
+    ]

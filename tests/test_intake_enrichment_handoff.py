@@ -639,3 +639,36 @@ async def test_full_graph_reviews_matched_inspection_evidence_before_scoring(wor
     assert received == [
         {"status": "present", "citation": "commercial-gl-v1#inspections", "reason": "local-mock-A"}
     ]
+
+
+@pytest.mark.asyncio
+async def test_unidentified_row_does_not_block_verified_applicant(scoring_handoff, tmp_path):
+    rows = json.loads((ROOT / "data/enrichment.json").read_text())
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps([{}, *rows]))
+
+    result = await scoring_handoff(records_path=path)
+
+    assert result["risk_result"].source_id == "local-mock-A"
+
+
+@pytest.mark.asyncio
+async def test_matched_record_without_date_goes_to_review(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.recommendation import recommendation_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    rows = json.loads((ROOT / "data/enrichment.json").read_text())
+    del rows[0]["observed_on"]
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(rows))
+    case = CaseRun(path=tmp_path / "cases.sqlite3")
+
+    result = await run_recommendation_workflow(
+        **workflow_inputs,
+        records_path=path,
+        case_run=case,
+        recommendation=partial(recommendation_agent, case_run=case),
+    )
+
+    assert result["recommendation_result"].decision == "escalate"

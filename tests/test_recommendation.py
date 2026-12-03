@@ -118,3 +118,13 @@ async def test_recommendation_escalation_records_validated_proposal_reason(run):
             "SELECT reason FROM review_tickets WHERE id=?", (result.ticket_id,)
         ).fetchone()
     assert reason[0] == "Reviewed the verified evidence."
+
+
+@pytest.mark.asyncio
+async def test_resubmitted_case_reuses_open_ticket_across_runs(run):
+    first = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=run)
+    replay = CaseRun(case_id=run.case_id, path=run.path)
+
+    result = await recommendation_agent(_facts(30), model=_review("escalate"), case_run=replay)
+
+    assert result.ticket_id == first.ticket_id

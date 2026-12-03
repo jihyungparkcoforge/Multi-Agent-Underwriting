@@ -267,3 +267,23 @@ async def test_workflow_persists_open_ticket_after_scoring_timeout(timeout_case,
             (result["recommendation_result"].ticket_id,),
         ).fetchone()
     assert row == ("case-F", "timeout-test", "open")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["intake", "enrichment", "scoring", "recommendation"], ids=str)
+async def test_full_workflow_records_review_for_invalid_stage_output(workflow_inputs, tmp_path, stage):
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    # Fail only the selected stage so earlier nodes exercise the real handoff.
+    async def invalid(*args, **kwargs):
+        raise ValueError("Invalid evidence")
+
+    params = {**workflow_inputs, "recommendation": invalid, stage: invalid}
+    result = await run_recommendation_workflow(
+        **params,
+        records_path=ROOT / "data/enrichment.json",
+        case_run=CaseRun(path=tmp_path / "db"),
+    )
+
+    assert result["failure"]["stage"] == stage

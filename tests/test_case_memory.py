@@ -54,3 +54,12 @@ def test_saving_same_provider_message_twice_keeps_one_summary(run):
     run.save_messages("risk", [_reply()])
 
     assert len(run.search_tool().invoke({"query": ""})) == 1
+
+
+def test_same_document_and_date_have_stable_case_identity(tmp_path):
+    from datetime import date
+
+    first = CaseRun.for_application(b"pdf", date(2026, 12, 1), tmp_path / "db")
+    replay = CaseRun.for_application(b"pdf", date(2026, 12, 1), tmp_path / "db")
+
+    assert replay.case_id == first.case_id

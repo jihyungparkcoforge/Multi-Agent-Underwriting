@@ -761,3 +761,46 @@ async def test_report_distinguishes_review_date_from_stale_snapshot(workflow_inp
     report = json.loads((tmp_path / "recommendation-handoff" / f"{case.run_id}.json").read_text())
 
     assert (report["review_date"], report["snapshot_date"]) == ("2026-12-04", "2026-12-01")
+
+
+@pytest.mark.asyncio
+async def test_registry_only_research_refers_otherwise_eligible_application(
+    workflow_inputs, tmp_path
+):
+    from underwriting.case_memory import CaseRun
+    from underwriting.recommendation import recommendation_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    model = FakeMessagesListChatModel(
+        responses=[
+            AIMessage(content='{"decision":"escalate","reason":"Website comparison unverified."}')
+        ]
+    )
+    run = CaseRun(path=tmp_path / "case.sqlite")
+    result = await run_recommendation_workflow(
+        **workflow_inputs,
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=partial(recommendation_agent, model=model, case_run=run),
+        case_run=run,
+    )
+
+    assert result["failure"] is None and result["recommendation_result"].ticket_uuid is not None
+
+
+@pytest.mark.asyncio
+async def test_expired_case_deadline_routes_to_human_review(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    async def unexpected(*args):
+        raise AssertionError("An expired case must not reach a provider")
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "intake": unexpected},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=unexpected,
+        case_run=CaseRun(path=tmp_path / "case.sqlite"),
+        deadline_seconds=0,
+    )
+
+    assert result["failure"]["stage"] == "deadline"

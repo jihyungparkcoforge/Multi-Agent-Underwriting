@@ -548,3 +548,18 @@ async def test_intake_rejects_unmatched_citation_on_page_with_logo(document_with
 
     with pytest.raises(IntakeValidationError, match="not found on cited page"):
         await pdf_intake_agent([document_with_logo], model=_scripted_drafts(payload))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        pytest.param("company_name", "Example Repair Shop", id="different-company"),
+        pytest.param("state", "New Jersey", id="different-state"),
+    ],
+)
+async def test_intake_rejects_identity_that_disagrees_with_citation(document, payload, key, value):
+    payload["fields"][key] = value
+
+    with pytest.raises(IntakeValidationError, match=key):
+        await pdf_intake_agent([document], model=_scripted_drafts(payload))

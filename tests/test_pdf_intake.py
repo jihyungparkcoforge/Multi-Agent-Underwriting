@@ -508,6 +508,8 @@ async def test_intake_rejects_pdf_with_no_pages(unused_model):
 
 @pytest.fixture
 def document_with_logo(document):
+    from typing import cast
+
     from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
 
     writer = PdfWriter(clone_from=BytesIO(document.content))
@@ -522,8 +524,6 @@ def document_with_logo(document):
             NameObject("/BitsPerComponent"): NumberObject(8),
         }
     )
-    from typing import cast
-
     resources = cast(DictionaryObject, writer.pages[0]["/Resources"])
     resources[NameObject("/XObject")] = DictionaryObject(
         {NameObject("/Logo"): writer._add_object(image)}
@@ -540,3 +540,11 @@ def test_document_with_logo_preserves_text_for_citation_checks(document_with_log
     pages = validate_documents([document_with_logo])
 
     assert "Example Office Services" in pages[document_with_logo.document_id, 1]
+
+
+@pytest.mark.asyncio
+async def test_intake_rejects_unmatched_citation_on_page_with_logo(document_with_logo, payload):
+    payload["evidence"][0]["quote"] = "A declaration not present in this PDF."
+
+    with pytest.raises(IntakeValidationError, match="not found on cited page"):
+        await pdf_intake_agent([document_with_logo], model=_scripted_drafts(payload))

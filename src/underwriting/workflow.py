@@ -197,6 +197,11 @@ def _scoring_graph(
                     f"Unresolved {request.field} from {request.source_id}: {request.reason}"
                 )
 
+            # A targeted evidence recheck does not resolve a previously cited operations conflict.
+            findings = list(state["enrichment_result"].discrepancies)
+            findings.extend(f for f in refreshed.discrepancies if f not in findings)
+            refreshed = replace(refreshed, discrepancies=tuple(findings))
+
         if inspection_review is not None:
             evidence = refreshed.risk_evidence
             finding = await inspection_review(
@@ -303,7 +308,14 @@ async def run_recommendation_workflow(
             score=state["risk_result"].score,
             activity=classify_activity(evidence.activity_codes),
             activity_source=evidence.source_id if evidence.activity_codes else None,
-            issues=tuple(f"{issue.field}: {issue.code}" for issue in state["intake_result"].issues),
+            issues=(
+                *(f"{issue.field}: {issue.code}" for issue in state["intake_result"].issues),
+                *(
+                    f"Conflicting operations ({finding.activity}): "
+                    f"{finding.document_id} p.{finding.page} vs {finding.website_id}"
+                    for finding in enrichment.discrepancies
+                ),
+            ),
         )
 
     async def recommend(state: _CaseState) -> dict:

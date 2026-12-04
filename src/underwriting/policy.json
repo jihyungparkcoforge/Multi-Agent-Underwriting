@@ -3,7 +3,7 @@
   "claim_window_years": 3,
   "metrics": {
     "operating_experience": {
-      "measure": "Completed years in business on the application date.",
+      "measure": "Completed years in business on the review date.",
       "evidence": "Use the establishment date of the matched business. Check company identity and the observation date before using the record.",
       "application": "Count anniversaries that have already occurred. A business established on February 29 reaches its anniversary on February 28 in a non-leap year. The day before an anniversary belongs to the previous completed year.",
       "unresolved": "A future establishment date or another company's registry record cannot support a score.",
@@ -19,8 +19,8 @@
     },
     "claim_count": {
       "measure": "Number of unique general liability claims in the observation window.",
-      "evidence": "Use the matched company's claim ledger, complete through the application date. An explicitly complete empty ledger supports a count of zero.",
-      "application": "Use occurrence date. Include both the start of the policy's calendar-year window and the application date. Exclude other coverage types and earlier claims.",
+      "evidence": "Use the matched company's claim ledger, complete through the review date. An explicitly complete empty ledger supports a count of zero.",
+      "application": "Use occurrence date. Include both the start of the policy's calendar-year window and the review date. Exclude other coverage types and earlier claims.",
       "unresolved": "An incomplete ledger, duplicate claim ID or future occurrence date prevents scoring. Missing history cannot establish zero claims.",
       "upper_bounds_inclusive": [
         0,
@@ -51,7 +51,7 @@
       ]
     },
     "revenue": {
-      "measure": "Positive annual USD revenue for the latest completed fiscal year as of the application date.",
+      "measure": "Positive annual USD revenue for the latest completed fiscal year as of the review date.",
       "evidence": "Use the matched company's dated financial statement with a complete annual period and explicit currency.",
       "application": "Compare the exact decimal amount to the upper bounds. An amount equal to a bound stays in that band. An amount one cent above it enters the next band.",
       "unresolved": "Zero revenue requires review. Missing, negative, stale, non-USD or inconsistent financial evidence cannot support a complete score.",
@@ -84,7 +84,7 @@
     "incident-reporting": "Verify incident reporting and corrective action from the applicant's authorized records. Record confirmed presence, confirmed absence, or unknown.",
     "revenue": "Verify annual revenue in USD for the latest completed fiscal year using dated financial records. Zero revenue requires human review. Missing or inconsistent financial evidence requires clarification.",
     "claims": "Obtain a complete three-year general liability claim history with claim identifiers, occurrence dates, paid amounts and outstanding reserves. An empty complete ledger supports zero claims; an unavailable ledger leaves history unknown.",
-    "identity-and-operations": "Match the registered name and jurisdiction before accepting establishment dates or activity evidence. Compare advertised operations with declared activities and retain unresolved discrepancies."
+    "identity-and-operations": "Match the registered name and jurisdiction before accepting establishment dates or activity evidence. Compare advertised operations with declared activities and refer unresolved discrepancies for human review unless verified excluded activity requires denial."
   },
   "activity_appetite": {
     "permitted": ["office_services", "retail", "repair"],

@@ -41,8 +41,7 @@ def validate_documents(documents: Sequence[PdfDocument]) -> dict[tuple[str, int]
                 raise PdfInputError("Submitted PDFs exceed the 10 page limit")
 
             for number, page in enumerate(reader.pages, start=1):
-                # Embedded images may contain declarations absent from the PDF text layer.
-                text = "" if page.images.keys() else " ".join((page.extract_text() or "").split())
+                text = " ".join((page.extract_text() or "").split())
                 pages[document.document_id, number] = text
         except PdfInputError:
             raise

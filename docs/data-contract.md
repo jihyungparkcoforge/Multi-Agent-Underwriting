@@ -123,7 +123,7 @@ Local enrichment extensions include:
 
 - `established_date` and authoritative business activity evidence.
 - A dated liability ledger with `complete_through`, claim IDs, occurrence dates,
-  claim type, `paid_amount`, and `outstanding_reserve` as of the application date.
+  claim type, `paid_amount`, and `outstanding_reserve` as of the review date.
   Claim types are case- and whitespace-normalized. Only `general liability` losses count.
   The ledger also recognizes `property`, `commercial auto`, and `workers compensation`;
   an unrecognized type requires review.
@@ -138,3 +138,5 @@ These extensions belong to our mock data. Do not claim that Snorkel supplies
 these extra records. Keep unavailable benchmark facts missing
 and evaluate benchmark tasks under their own policy rather than forcing the
 local score onto them.
+
+The review date is independent of the application. Select the latest unambiguous company snapshot observed on or before that date. Report both dates. A claim ledger that does not cover the review date requires human review.

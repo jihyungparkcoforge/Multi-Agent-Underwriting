@@ -69,8 +69,13 @@ def _in_year(day: date, year: int) -> date:
 def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[str, int]:
     if record.company_id != company_id:
         raise ValueError("Evidence belongs to a different company")
-    if record.observed_on != as_of or record.history.complete_through != as_of:
-        raise ValueError("Current evidence and a complete claim history are required")
+    if record.observed_on > as_of:
+        raise ValueError("Evidence snapshot is later than the review date")
+    if record.history.complete_through != as_of:
+        raise ValueError(
+            f"A complete claim history through {as_of} is required; "
+            f"ledger complete through {record.history.complete_through}"
+        )
 
     start = record.established_date
     if start > as_of:

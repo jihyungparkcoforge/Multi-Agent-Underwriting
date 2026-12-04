@@ -49,7 +49,7 @@ async def risk_scoring_agent(
     record = RiskEvidence.model_validate(evidence)
     points = factor_points(record, company_id, as_of)
 
-    case = {"application_date": as_of.isoformat(), "evidence": record.model_dump(mode="json")}
+    case = {"review_date": as_of.isoformat(), "evidence": record.model_dump(mode="json")}
     if "inspection_review" in evidence:
         case["inspection_review"] = evidence["inspection_review"]
 

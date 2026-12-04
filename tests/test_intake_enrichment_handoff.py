@@ -727,3 +727,37 @@ async def test_scoring_uses_latest_available_snapshot_with_complete_claims(
     result = await scoring_handoff(records_path=path)
 
     assert result["risk_result"].source_id == "november"
+
+
+@pytest.mark.asyncio
+async def test_scoring_rejects_ambiguous_latest_snapshot(scoring_handoff, tmp_path):
+    row = json.loads((ROOT / "data/enrichment.json").read_text())[0]
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps([row, {**row, "source_id": "second-source"}]))
+
+    with pytest.raises(ValueError, match="one current record"):
+        await scoring_handoff(records_path=path)
+
+
+@pytest.mark.asyncio
+async def test_report_distinguishes_review_date_from_stale_snapshot(workflow_inputs, tmp_path):
+    from datetime import date
+
+    from underwriting.case_memory import CaseRun
+    from underwriting.cli import Options, _write_report
+    from underwriting.recommendation import recommendation_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    review_day = date(2026, 12, 4)
+    case = CaseRun(path=tmp_path / "cases.sqlite3")
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "as_of": review_day},
+        records_path=ROOT / "data/enrichment.json",
+        case_run=case,
+        recommendation=partial(recommendation_agent, case_run=case),
+    )
+
+    _write_report(case, Options("office-services.pdf", review_day, False), result)
+    report = json.loads((tmp_path / "recommendation-handoff" / f"{case.run_id}.json").read_text())
+
+    assert (report["review_date"], report["snapshot_date"]) == ("2026-12-04", "2026-12-01")

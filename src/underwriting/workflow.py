@@ -28,6 +28,7 @@ from underwriting.enrichment.records import VerifiedEnrichment, attach_scoring_e
 from underwriting.intake import IntakeValidationError
 from underwriting.intake.pdf import PdfDocument
 from underwriting.intake.validation import PdfIntakeResult
+from underwriting.providers.settings import timeout_seconds
 from underwriting.recommendation.agent import (
     DecisionFacts,
     Recommendation,
@@ -89,14 +90,23 @@ class Score(Protocol):
     ) -> Awaitable[RiskResult]: ...
 
 
-def _stage(name: str, action, full: bool):
+def _stage(name: str, action, full: bool, deadline: float | None = None):
     # Checkpoints expose errors directly. Full runs route failed cases to human review.
     if not full:
         return action
 
     async def guarded(state: _CaseState) -> dict:
+        loop = asyncio.get_running_loop()
+        expired = StageFailure(stage="deadline", reason="Overall underwriting deadline reached")
+        if deadline is not None and loop.time() >= deadline:
+            return {"failure": expired}
+        timer = asyncio.timeout_at(deadline)
         try:
-            return await action(state)
+            async with timer:
+                result = await action(state)
+            if deadline is not None and loop.time() >= deadline:
+                return {"failure": expired}
+            return result
         except ValidationError as error:
             fields = ", ".join(".".join(map(str, e["loc"])) for e in error.errors())
             reason = f"Invalid structured result ({fields or 'document'})"
@@ -113,6 +123,8 @@ def _stage(name: str, action, full: bool):
             ConnectionError,
             TimeoutError,
         ) as error:
+            if timer.expired():
+                return {"failure": expired}
             reason = f"External service error ({type(error).__name__})"
         return {"failure": StageFailure(stage=name, reason=reason)}
 
@@ -138,12 +150,14 @@ def _applicant(result: PdfIntakeResult, request: EvidenceRecheck | None = None) 
     return BusinessIdentity(company, jurisdiction, operations, request)
 
 
-def _connect_handoff(graph: StateGraph, intake: Intake, research, *, full: bool) -> None:
+def _connect_handoff(
+    graph: StateGraph, intake: Intake, research, *, full: bool, deadline: float | None = None
+) -> None:
     async def extract(state: _Submission) -> dict:
         return {"intake_result": await intake(state["documents"])}
 
-    graph.add_node("intake", _stage("intake", extract, full))
-    graph.add_node("enrichment", _stage("enrichment", research, full))
+    graph.add_node("intake", _stage("intake", extract, full, deadline))
+    graph.add_node("enrichment", _stage("enrichment", research, full, deadline))
     graph.add_edge(START, "intake")
     _connect(graph, "intake", "enrichment", full)
 
@@ -179,6 +193,7 @@ def _scoring_graph(
     output: type[ScoringResult] | type[RecommendationResult],
     retry_sleep: Callable[[float], Awaitable[None]] | None = None,
     inspection_review: InspectionReview | None = None,
+    deadline: float | None = None,
 ):
     async def research(state: _CaseState) -> dict:
         request = state.get("pending_recheck")
@@ -257,8 +272,8 @@ def _scoring_graph(
 
     graph = StateGraph(_CaseState, input_schema=_Submission, output_schema=output)
     full = output is RecommendationResult
-    _connect_handoff(graph, intake, research, full=full)
-    graph.add_node("risk_scoring", _stage("scoring", assess, full))
+    _connect_handoff(graph, intake, research, full=full, deadline=deadline)
+    graph.add_node("risk_scoring", _stage("scoring", assess, full, deadline))
     _connect(graph, "enrichment", "risk_scoring", full)
     return graph
 
@@ -297,6 +312,7 @@ async def run_recommendation_workflow(
     inspection_review: InspectionReview | None = None,
     retry_sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     config: RunnableConfig | None = None,
+    deadline_seconds: float | None = None,
 ) -> RecommendationResult:
     def verified_facts(state: _CaseState) -> DecisionFacts | None:
         enrichment = state.get("enrichment_result")
@@ -309,6 +325,11 @@ async def run_recommendation_workflow(
             activity=classify_activity(evidence.activity_codes),
             activity_source=evidence.source_id if evidence.activity_codes else None,
             issues=(
+                *(
+                    ("Website operations comparison is unverified",)
+                    if enrichment.operations_status == "unverified"
+                    else ()
+                ),
                 *(f"{issue.field}: {issue.code}" for issue in state["intake_result"].issues),
                 *(
                     f"Conflicting operations ({finding.activity}): "
@@ -332,6 +353,8 @@ async def run_recommendation_workflow(
         reason = f"{failure['stage']}: {failure['reason']}"
         return {"recommendation_result": refer_failure(case_run or CaseRun(), reason, facts)}
 
+    budget = timeout_seconds("case") if deadline_seconds is None else deadline_seconds
+    deadline = asyncio.get_running_loop().time() + budget
     graph = _scoring_graph(
         intake,
         enrichment,
@@ -341,8 +364,9 @@ async def run_recommendation_workflow(
         RecommendationResult,
         retry_sleep,
         inspection_review,
+        deadline,
     )
-    graph.add_node("recommendation", _stage("recommendation", recommend, True))
+    graph.add_node("recommendation", _stage("recommendation", recommend, True, deadline))
     graph.add_node("human_review", human_review)
 
     def after_scoring(state: _CaseState) -> str:

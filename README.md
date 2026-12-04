@@ -8,7 +8,7 @@ LangGraph keeps one in-memory case record per application. The four stages updat
 
 ![Underwriting workflow showing evidence sources, extraction correction, scoring retries, and referral tickets.](docs/architecture/workflow.svg)
 
-Intake and enrichment use tools to validate the PDF extraction and research the business. After matching the dated company record, enrichment searches the insurer’s policy for its inspection requirement. The verified finding and clause citation accompany the evidence sent to scoring and appear in the JSON report. Scoring and recommendation each make one structured Claude call on the normal path. Python checks the selected risk factors, calculates the score, and validates the proposed decision against the verified activity and outstanding issues. A documented conflict between the PDF and company website requires human review unless verified excluded operations already require denial. If scoring exhausts its retries, the recommendation node opens a ticket directly and records the failure reason. [Workflow implementation](src/underwriting/workflow.py) · [Underwriting policy](src/underwriting/policy.json)
+Intake and enrichment use tools to validate the PDF extraction and research the business. After matching the dated company record, enrichment searches the insurer’s policy for its inspection requirement. The verified finding and clause citation accompany the evidence sent to scoring and appear in the JSON report. Scoring and recommendation each make one structured Claude call on the normal path. Python checks the selected risk factors, calculates the score, and validates the proposed decision against the verified activity and outstanding issues. An unverified or conflicting comparison between the PDF and the company website requires human review unless verified excluded operations already require denial. If scoring exhausts its retries, the recommendation node opens a ticket directly and records the failure reason. [Workflow implementation](src/underwriting/workflow.py) · [Underwriting policy](src/underwriting/policy.json)
 
 Policy clause embeddings are cached by model and exact clause text in `artifacts/policy-embeddings.sqlite3`, which persists across Docker runs. Each search embeds its query and ranks the current policy clauses in memory.
 
@@ -59,7 +59,7 @@ To enable automatic recovery, set `OPENROUTER_API_KEY` in `.env`. Model defaults
 Choose a deployment that supports PDFs, tool calls, and structured outputs. If a primary model
 times out, returns a server error, or rate-limits the request, the CLI prints `FALLBACK` before
 sending the affected stage to OpenRouter once. The final JSON records the stage and model.
-Validation and policy failures follow the usual review path. The timeout demo disables fallback.
+The case shares a 120-second budget across stages, retries, and fallback calls. On expiry the workflow refers the case. Configure the budget with `timeout_seconds.case` in `config.toml`. Validation and policy failures follow the usual review path. The timeout demo disables fallback.
 
 One-off runs keep the search service and publishers available for the next application. Run `docker compose down` when finished.
 

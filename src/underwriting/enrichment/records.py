@@ -55,4 +55,6 @@ def attach_scoring_evidence(
         raise ValueError("Expected one current record for the verified registry identity")
 
     evidence = RiskEvidence.model_validate(matches[0])
-    return VerifiedEnrichment(research.registry_records, evidence, research.discrepancies)
+    return VerifiedEnrichment(
+        research.registry_records, evidence, research.discrepancies, agreement=research.agreement
+    )

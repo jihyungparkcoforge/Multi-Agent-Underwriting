@@ -199,6 +199,10 @@ def _write_report(
         if enrichment and enrichment.inspection_review
         else None,
         "risk": risk.model_dump() if risk else None,
+        "operations_status": enrichment.operations_status if enrichment else "unverified",
+        "operations_agreement": enrichment.agreement.model_dump()
+        if enrichment and enrichment.agreement
+        else None,
         "discrepancies": [d.model_dump() for d in enrichment.discrepancies] if enrichment else [],
         "recommendation": result["recommendation_result"].model_dump(),
         "failure": result["failure"],

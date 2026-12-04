@@ -67,11 +67,22 @@ def workflow_inputs(intake):
     from datetime import date
 
     from underwriting.enrichment import SourceRecord
+    from underwriting.enrichment.discrepancy import OperationsAgreement
     from underwriting.risk_scoring import risk_scoring_agent
 
     # Replace registry HTTP and the model responses; evidence selection and scoring stay real.
     async def registry(applicant: BusinessIdentity) -> EnrichmentResult:
-        return EnrichmentResult((SourceRecord("registry-ny-example-office-services", applicant),))
+        citation = applicant.operations[0]
+        return EnrichmentResult(
+            (SourceRecord("registry-ny-example-office-services", applicant),),
+            agreement=OperationsAgreement(
+                document_id=citation.document_id,
+                page=citation.page,
+                application_quote=citation.quote,
+                website_id="office-services-website",
+                website_quote="We provide remote administrative services.",
+            ),
+        )
 
     model = FakeMessagesListChatModel(
         responses=[AIMessage(content='{"factor_codes":[],"reason":"No positive factors."}')]
@@ -767,9 +778,15 @@ async def test_report_distinguishes_review_date_from_stale_snapshot(workflow_inp
 async def test_registry_only_research_refers_otherwise_eligible_application(
     workflow_inputs, tmp_path
 ):
+    from dataclasses import replace
+
     from underwriting.case_memory import CaseRun
     from underwriting.recommendation import recommendation_agent
     from underwriting.workflow import run_recommendation_workflow
+
+    async def registry_only(applicant):
+        research = await workflow_inputs["enrichment"](applicant)
+        return replace(research, agreement=None)
 
     model = FakeMessagesListChatModel(
         responses=[
@@ -778,13 +795,13 @@ async def test_registry_only_research_refers_otherwise_eligible_application(
     )
     run = CaseRun(path=tmp_path / "case.sqlite")
     result = await run_recommendation_workflow(
-        **workflow_inputs,
+        **{**workflow_inputs, "enrichment": registry_only},
         records_path=ROOT / "data/enrichment.json",
         recommendation=partial(recommendation_agent, model=model, case_run=run),
         case_run=run,
     )
 
-    assert result["failure"] is None and result["recommendation_result"].ticket_uuid is not None
+    assert (result["failure"], result["recommendation_result"].decision) == (None, "escalate")
 
 
 @pytest.mark.asyncio
@@ -803,4 +820,34 @@ async def test_expired_case_deadline_routes_to_human_review(workflow_inputs, tmp
         deadline_seconds=0,
     )
 
-    assert result["failure"]["stage"] == "deadline"
+    assert (result["failure"] or {}).get("stage") == "deadline"
+
+
+@pytest.mark.asyncio
+async def test_case_deadline_cancels_an_inflight_stage(workflow_inputs, tmp_path):
+    import asyncio
+
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    cancelled = asyncio.Event()
+
+    # Hold intake open until the real graph deadline cancels it.
+    async def blocked(documents):
+        try:
+            await asyncio.Future()
+        finally:
+            cancelled.set()
+
+    async def unexpected(facts):
+        raise AssertionError("An expired case must not reach recommendation")
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "intake": blocked},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=unexpected,
+        case_run=CaseRun(path=tmp_path / "case.sqlite"),
+        deadline_seconds=1,
+    )
+
+    assert ((result["failure"] or {}).get("stage"), cancelled.is_set()) == ("deadline", True)

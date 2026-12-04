@@ -16,7 +16,12 @@ from langsmith import traceable
 from pydantic import BaseModel, Field
 
 from underwriting.case_memory import CaseRun
-from underwriting.enrichment.discrepancy import OperationsDiscrepancy, discrepancy_tool
+from underwriting.enrichment.discrepancy import (
+    OperationsAgreement,
+    OperationsDiscrepancy,
+    agreement_tool,
+    discrepancy_tool,
+)
 from underwriting.enrichment.web_research import RegistryEntry, build_research_tools
 from underwriting.intake.validation import FieldEvidence
 from underwriting.policy import clause_id
@@ -106,6 +111,13 @@ class EnrichmentResult:
     registry_records: tuple[SourceRecord, ...]
     risk_evidence: RiskEvidence | None = None
     discrepancies: tuple[OperationsDiscrepancy, ...] = ()
+    agreement: OperationsAgreement | None = field(default=None, kw_only=True)
+
+    @property
+    def operations_status(self) -> Literal["matched", "conflicting", "unverified"]:
+        if self.discrepancies:
+            return "conflicting"
+        return "matched" if self.agreement else "unverified"
 
 
 @traceable(name="enrichment_registry_research")
@@ -125,6 +137,12 @@ async def enrichment_agent(
         if applicant.operations:
             tools.append(
                 discrepancy_tool(
+                    applicant.operations, company_pages, applicant.company_name, applicant.state
+                )
+            )
+
+            tools.append(
+                agreement_tool(
                     applicant.operations, company_pages, applicant.company_name, applicant.state
                 )
             )
@@ -164,6 +182,16 @@ async def enrichment_agent(
         for m in state["messages"]
         if isinstance(m, ToolMessage) and isinstance(m.artifact, OperationsDiscrepancy)
     )
+    agreement = next(
+        (
+            m.artifact
+            for m in state["messages"]
+            if isinstance(m, ToolMessage) and type(m.artifact) is OperationsAgreement
+        ),
+        None,
+    )
     return EnrichmentResult(
-        matching_sources(applicant, list(records.values())), discrepancies=discrepancies
+        matching_sources(applicant, list(records.values())),
+        discrepancies=discrepancies,
+        agreement=agreement,
     )

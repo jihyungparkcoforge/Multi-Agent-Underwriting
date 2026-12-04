@@ -8,6 +8,7 @@ conflicting source quotes and leave their field null. Normalize money to decimal
 strings without currency symbols or commas. Use ISO
 dates, integer counts, and concise English descriptions. Every non-null field
 requires a short verbatim quote, the supplied document ID, and its one-based page.
+For company_name and state quote the complete value alone.
 Do not invent IDs, scores, decisions, or evidence. Do not calculate financial ratios.
 Use at most one tool per turn. Submit a grounded draft using validate_extraction.
 When validation succeeds, finish with a brief acknowledgment.
@@ -39,7 +40,9 @@ When declared operations evidence is supplied, also read the matching company we
 the same activity on both sides. For each explicit contradiction call record_operations_discrepancy
 with the activity (use its ordinary industry term such as manufacturing), which source affirms it,
 and quotes identifying the activity and product on both sides. Silence or different phrasing
-alone does not establish a contradiction."""
+alone does not establish a contradiction. If the website supports the declared operations and
+there are no unresolved differences, call record_operations_agreement with quotes from both.
+If the website or its evidence is insufficient, finish without claiming agreement."""
 
 RISK_ASSESSMENT = """Assess commercial liability risk using the active scoring policy.
 Read band points in threshold order. The final band applies above the last bound.

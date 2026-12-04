@@ -8,6 +8,7 @@ GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
 OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5"
 
 [timeout_seconds]
+case = 120
 gemini = 120
 foundry = 30
 openrouter = 30

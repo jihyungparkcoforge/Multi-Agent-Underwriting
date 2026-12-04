@@ -102,6 +102,17 @@ def _validate_references(
         if value is None and name not in unresolved:
             raise IntakeValidationError(f"{name} requires an unresolved issue")
 
+    # Identity citations contain the complete value, so a shorter business name cannot match.
+    for name in ("company_name", "state"):
+        value = fields[name]
+        if isinstance(value, str):
+            expected = " ".join(value.casefold().split())
+            if not any(
+                item.field == name and " ".join(item.quote.casefold().split()) == expected
+                for item in extraction.evidence
+            ):
+                raise IntakeValidationError(f"{name} requires a citation of the complete value")
+
     for name in ("annual_revenue", "total_payroll", "number_of_employees", "number_of_vehicles"):
         value = fields[name]
         if isinstance(value, (str, int)):

@@ -105,7 +105,7 @@ async def test_scoring_receives_current_record_for_registered_company(scoring_ha
     ("change", "error"),
     [
         pytest.param({"history": None}, "history", id="missing-claim-ledger"),
-        pytest.param({"observed_on": "2025-12-01"}, "current record", id="stale-record"),
+        pytest.param({"observed_on": "2027-12-01"}, "record", id="future-record"),
         pytest.param(
             {"registry_source_id": "other-registry"}, "current record", id="other-business"
         ),
@@ -672,3 +672,58 @@ async def test_matched_record_without_date_goes_to_review(workflow_inputs, tmp_p
     )
 
     assert result["recommendation_result"].decision == "escalate"
+
+
+@pytest.mark.asyncio
+async def test_permitted_low_score_with_conflicting_operations_requires_review(workflow_inputs):
+    from dataclasses import replace
+
+    from underwriting.enrichment.discrepancy import OperationsDiscrepancy
+    from underwriting.recommendation import required_decision
+    from underwriting.recommendation.agent import Recommendation
+    from underwriting.workflow import run_recommendation_workflow
+
+    finding = OperationsDiscrepancy(
+        activity="manufacturing",
+        application_affirms=False,
+        document_id="application",
+        page=1,
+        application_quote="no manufacturing",
+        website_id="company-A",
+        website_quote="We manufacture parts.",
+    )
+    registry = workflow_inputs["enrichment"]
+
+    async def research(applicant):
+        return replace(await registry(applicant), discrepancies=(finding,))
+
+    async def decide(facts):
+        return Recommendation(
+            decision=required_decision(facts), reason="Reviewed case facts.", ticket_id=None
+        )
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "enrichment": research},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=decide,
+    )
+
+    assert result["recommendation_result"].decision == "escalate"
+
+
+@pytest.mark.asyncio
+async def test_scoring_uses_latest_available_snapshot_with_complete_claims(
+    scoring_handoff, tmp_path
+):
+    row = json.loads((ROOT / "data/enrichment.json").read_text())[0]
+    rows = [
+        {**row, "source_id": "november", "observed_on": "2026-11-30"},
+        {**row, "source_id": "october", "observed_on": "2026-10-31"},
+        {**row, "source_id": "future", "observed_on": "2026-12-02"},
+    ]
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(rows))
+
+    result = await scoring_handoff(records_path=path)
+
+    assert result["risk_result"].source_id == "november"

@@ -504,3 +504,39 @@ async def test_intake_rejects_pdf_with_no_pages(unused_model):
 
     with pytest.raises(PdfInputError, match="at least one page"):
         await pdf_intake_agent([document], model=unused_model)
+
+
+@pytest.fixture
+def document_with_logo(document):
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
+
+    writer = PdfWriter(clone_from=BytesIO(document.content))
+    image = DecodedStreamObject()
+    image.set_data(b"\x00")
+    image.update(
+        {
+            NameObject("/Subtype"): NameObject("/Image"),
+            NameObject("/Width"): NumberObject(1),
+            NameObject("/Height"): NumberObject(1),
+            NameObject("/ColorSpace"): NameObject("/DeviceGray"),
+            NameObject("/BitsPerComponent"): NumberObject(8),
+        }
+    )
+    from typing import cast
+
+    resources = cast(DictionaryObject, writer.pages[0]["/Resources"])
+    resources[NameObject("/XObject")] = DictionaryObject(
+        {NameObject("/Logo"): writer._add_object(image)}
+    )
+    buf = BytesIO()
+    writer.write(buf)
+
+    return PdfDocument(document.document_id, buf.getvalue())
+
+
+def test_document_with_logo_preserves_text_for_citation_checks(document_with_logo):
+    from underwriting.intake.pdf import validate_documents
+
+    pages = validate_documents([document_with_logo])
+
+    assert "Example Office Services" in pages[document_with_logo.document_id, 1]

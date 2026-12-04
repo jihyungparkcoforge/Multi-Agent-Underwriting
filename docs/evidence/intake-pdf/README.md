@@ -44,12 +44,9 @@ sanitized output and usage. Quotes match the page when whitespace is normalized.
 This is one development-fixture smoke check, not held-out accuracy, an OCR
 comparison, total pipeline latency, or a final cost analysis.
 
-Reproduce with `PYTHONPATH=src uv run --locked --env-file .env python
-scripts/check_pdf_intake.py`. The script sends only the synthetic PDF, fixed
-instructions, and output schema; it reads expected fields only after inference.
-Credentials are not printed or saved. Local output lives in ignored `artifacts/`.
-A sandbox DNS failure preceded the successful network-enabled run and is not
-counted as provider usage. Enrichment remains unconnected.
+The live check sent the synthetic PDF, instructions, and output schema to Gemini.
+It compared the returned fields with the expected values after inference.
+Enrichment was still unconnected at this checkpoint.
 
 ## Submission limits and final checks
 

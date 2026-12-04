@@ -57,7 +57,15 @@ dist/
 .ua/
 
 /underwriting_lab*.pdf
+/main ([0-9]*).tex
+/trace-case-costs.png
+/trace-token-usage.png
 
 # Local course materials and working notes
 /docs/assignment.txt
 /docs/development.md
+
+/trace-repair-scoring.png
+
+/underwriting_lab*.zip
+/underwriting.zip

@@ -13,9 +13,8 @@ Unit tests return it from a fake external model to exercise response validation.
 The application must never send this answer or the original authoring JSON to a
 live model. Live extraction accuracy requires a separate run against the PDF.
 
-The PDF generator is `scripts/build_intake_fixture.py`, using reportlab 4.3.0 as an
-authoring-only dependency. Tests consume the committed PDF and do not regenerate
-it or require reportlab. The generator contains no expected risk decision.
+The synthetic applications in `data/applications.json` were rendered with ReportLab 4.3.0.
+Tests read the committed fixtures in `data/pdf/`.
 
 PDF SHA-256: `97fcd90e417e7db45d7cbd3b00e3d21cc97401188320722beb7d6e9df5617b2f`.
 

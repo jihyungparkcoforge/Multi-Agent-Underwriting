@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from underwriting.policy import active_policy
 from underwriting.rework import EvidenceRecheck, RecheckRequested
@@ -18,9 +18,14 @@ ControlStatus = Literal["present", "absent", "unknown"]
 class Claim(BaseModel):
     claim_id: str = Field(min_length=1)
     occurred_on: date
-    claim_type: str = Field(min_length=1)
+    claim_type: Literal["general liability", "property", "commercial auto", "workers compensation"]
     paid_amount: Money
     outstanding_reserve: Money
+
+    @field_validator("claim_type", mode="before")
+    @classmethod
+    def normalize_claim_type(cls, value: object) -> object:
+        return " ".join(value.casefold().split()) if isinstance(value, str) else value
 
 
 class History(BaseModel):
@@ -64,8 +69,13 @@ def _in_year(day: date, year: int) -> date:
 def factor_points(record: RiskEvidence, company_id: str, as_of: date) -> dict[str, int]:
     if record.company_id != company_id:
         raise ValueError("Evidence belongs to a different company")
-    if record.observed_on != as_of or record.history.complete_through != as_of:
-        raise ValueError("Current evidence and a complete claim history are required")
+    if record.observed_on > as_of:
+        raise ValueError("Evidence snapshot is later than the review date")
+    if record.history.complete_through != as_of:
+        raise ValueError(
+            f"A complete claim history through {as_of} is required; "
+            f"ledger complete through {record.history.complete_through}"
+        )
 
     start = record.established_date
     if start > as_of:

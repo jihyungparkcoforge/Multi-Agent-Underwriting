@@ -16,6 +16,16 @@ def test_cli_default_uses_configured_application(config):
     assert parse_options([], config).pdf == "example-repair-shop.pdf"
 
 
+def test_cli_without_configured_date_uses_today_as_review_date(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('pdf = "example-repair-shop.pdf"')
+    day = date(2030, 1, 6)
+
+    options = parse_options([], path, today=lambda: day)
+
+    assert options.date == day
+
+
 def test_cli_as_of_override_selects_evidence_date(config):
     options = parse_options(["--date", "2026-11-01"], config)
 
@@ -44,7 +54,6 @@ def test_cli_timeout_enables_failure_demonstration(config):
     ("contents", "message"),
     [
         pytest.param("invalid TOML", "Invalid configuration", id="broken-toml"),
-        pytest.param('pdf = "a.pdf"', "Invalid configuration", id="missing-date"),
         pytest.param('pdf = "a.pdf"\ndate = "yesterday"', "TOML date", id="string-date"),
     ],
 )

@@ -55,3 +55,9 @@ dist/
 
 # Local codebase analysis
 .ua/
+
+/underwriting_lab*.pdf
+
+# Local course materials and working notes
+/docs/assignment.txt
+/docs/development.md

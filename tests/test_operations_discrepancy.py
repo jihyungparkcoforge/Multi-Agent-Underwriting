@@ -80,3 +80,32 @@ def test_discrepancy_with_unsupported_citation_creates_no_finding(record_disagre
     result = record_disagreement(**change)
 
     assert result.artifact is None
+
+
+@pytest.mark.parametrize(
+    ("website_id", "expected"),
+    [
+        pytest.param("company-site", True, id="retrieved-company-website"),
+        pytest.param("unread", False, id="unread-website"),
+    ],
+)
+def test_agreement_requires_both_citations(website_id, expected):
+    from underwriting.enrichment.discrepancy import agreement_tool
+    from underwriting.intake.validation import FieldEvidence
+
+    quote = "We repair appliances."
+    declaration = FieldEvidence("company_description", "application", 1, quote)
+    tool = agreement_tool(
+        [declaration], {"company-site": f"Alpine, Vermont. {quote}"}, "Alpine", "Vermont"
+    )
+    args = dict(
+        document_id="application",
+        page=1,
+        application_quote=quote,
+        website_id=website_id,
+        website_quote=quote,
+    )
+
+    result = tool.invoke({"name": tool.name, "type": "tool_call", "id": "review", "args": args})
+
+    assert (result.artifact is not None) is expected

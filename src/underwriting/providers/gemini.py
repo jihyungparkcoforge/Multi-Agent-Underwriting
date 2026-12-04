@@ -4,7 +4,7 @@ import os
 
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 
-from underwriting.providers.settings import model_name
+from underwriting.providers.settings import model_name, timeout_seconds
 
 
 def create_chat_model() -> ChatGoogleGenerativeAI:
@@ -14,7 +14,7 @@ def create_chat_model() -> ChatGoogleGenerativeAI:
     return ChatGoogleGenerativeAI(
         model=model_name("GEMINI_MODEL"),
         api_key=key,
-        timeout=120,
+        timeout=timeout_seconds("gemini"),
         max_retries=1,
         max_tokens=8192,
         thinking_level="low",

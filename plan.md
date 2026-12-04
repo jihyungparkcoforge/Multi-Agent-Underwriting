@@ -5,7 +5,6 @@ Date: 2026-12-01
 This document specifies the target architecture, data contracts, fictional policy,
 and validation strategy. It is not a completion report. Implementation results
 and staged execution records are maintained in [docs/evidence/](docs/evidence/).
-The original assignment is preserved in [docs/assignment.txt](docs/assignment.txt).
 The policy `commercial-gl-v1` is independent of Snorkel's underwriting rules.
 
 ## 1. Purpose and Scope

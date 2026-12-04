@@ -504,3 +504,62 @@ async def test_intake_rejects_pdf_with_no_pages(unused_model):
 
     with pytest.raises(PdfInputError, match="at least one page"):
         await pdf_intake_agent([document], model=unused_model)
+
+
+@pytest.fixture
+def document_with_logo(document):
+    from typing import cast
+
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
+
+    writer = PdfWriter(clone_from=BytesIO(document.content))
+    image = DecodedStreamObject()
+    image.set_data(b"\x00")
+    image.update(
+        {
+            NameObject("/Subtype"): NameObject("/Image"),
+            NameObject("/Width"): NumberObject(1),
+            NameObject("/Height"): NumberObject(1),
+            NameObject("/ColorSpace"): NameObject("/DeviceGray"),
+            NameObject("/BitsPerComponent"): NumberObject(8),
+        }
+    )
+    resources = cast(DictionaryObject, writer.pages[0]["/Resources"])
+    resources[NameObject("/XObject")] = DictionaryObject(
+        {NameObject("/Logo"): writer._add_object(image)}
+    )
+    buf = BytesIO()
+    writer.write(buf)
+
+    return PdfDocument(document.document_id, buf.getvalue())
+
+
+def test_document_with_logo_preserves_text_for_citation_checks(document_with_logo):
+    from underwriting.intake.pdf import validate_documents
+
+    pages = validate_documents([document_with_logo])
+
+    assert "Example Office Services" in pages[document_with_logo.document_id, 1]
+
+
+@pytest.mark.asyncio
+async def test_intake_rejects_unmatched_citation_on_page_with_logo(document_with_logo, payload):
+    payload["evidence"][0]["quote"] = "A declaration not present in this PDF."
+
+    with pytest.raises(IntakeValidationError, match="not found on cited page"):
+        await pdf_intake_agent([document_with_logo], model=_scripted_drafts(payload))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        pytest.param("company_name", "Example Repair Shop", id="different-company"),
+        pytest.param("state", "New Jersey", id="different-state"),
+    ],
+)
+async def test_intake_rejects_identity_that_disagrees_with_citation(document, payload, key, value):
+    payload["fields"][key] = value
+
+    with pytest.raises(IntakeValidationError, match=key):
+        await pdf_intake_agent([document], model=_scripted_drafts(payload))

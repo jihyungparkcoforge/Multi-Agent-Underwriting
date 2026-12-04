@@ -41,7 +41,8 @@ def display_report(report: dict, output: Path, stream: TextIO) -> None:
     risk = report["risk"]
     rows = [
         ("Applicant", report["company_name"] or report["pdf"]),
-        ("Snapshot", report["snapshot_date"]),
+        ("Review date", report.get("review_date", report["snapshot_date"])),
+        ("Evidence date", report["snapshot_date"] or "No matched snapshot"),
         ("Risk score", str(risk["score"]) if risk else "No verified score"),
     ]
     if risk:

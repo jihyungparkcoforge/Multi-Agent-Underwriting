@@ -314,3 +314,30 @@ def test_new_policy_metric_requires_scoring_implementation(verified_record, monk
 
     with pytest.raises(ValueError, match="No scoring implementation for.*new_metric"):
         factor_points(record, "A", AS_OF)
+
+
+@pytest.mark.parametrize("kind", ["General Liability", " general liability "], ids=["case", "pad"])
+def test_repair_shop_claim_spelling_preserves_score(kind):
+    from pathlib import Path
+
+    rows = json.loads((Path(__file__).resolve().parents[1] / "data/enrichment.json").read_text())
+    repair = next(record for record in rows if record["company_id"] == "B")
+    repair["history"]["claims"][0]["claim_type"] = kind
+
+    points = factor_points(RiskEvidence.model_validate(repair), "B", AS_OF)
+
+    assert sum(points.values()) == 42
+
+
+def test_unknown_claim_type_requires_review(verified_record):
+    verified_record["history"]["claims"] = [{**_claim("b1"), "claim_type": "general liabilty"}]
+
+    with pytest.raises(ValidationError, match="claim_type"):
+        RiskEvidence.model_validate(verified_record)
+
+
+def test_property_claim_is_excluded_from_liability_score(verified_record):
+    verified_record["history"]["claims"] = [{**_claim("p1"), "claim_type": "property"}]
+    record = RiskEvidence.model_validate(verified_record)
+
+    assert factor_points(record, "A", AS_OF)["claim_count"] == 0

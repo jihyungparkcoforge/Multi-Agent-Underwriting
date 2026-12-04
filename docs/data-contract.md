@@ -12,7 +12,6 @@ Use a business-profile schema compatible with the public Snorkel dataset so a
 later benchmark adapter can supply comparable input fields. Compatibility does
 not make the two policies or evaluation tasks interchangeable.
 
-The assignment requirements are preserved separately in [assignment.txt](assignment.txt).
 
 ## Shared business profile
 
@@ -124,7 +123,10 @@ Local enrichment extensions include:
 
 - `established_date` and authoritative business activity evidence.
 - A dated liability ledger with `complete_through`, claim IDs, occurrence dates,
-  claim type, `paid_amount`, and `outstanding_reserve` as of the application date.
+  claim type, `paid_amount`, and `outstanding_reserve` as of the review date.
+  Claim types are case- and whitespace-normalized. Only `general liability` losses count.
+  The ledger also recognizes `property`, `commercial auto`, and `workers compensation`;
+  an unrecognized type requires review.
 - Financial records with `annual_revenue`,
   `fiscal_year_start`, and `fiscal_year_end`, for the same completed fiscal year.
 - Safety training/procedures, inspections/work records, and incident reporting/
@@ -136,3 +138,5 @@ These extensions belong to our mock data. Do not claim that Snorkel supplies
 these extra records. Keep unavailable benchmark facts missing
 and evaluate benchmark tasks under their own policy rather than forcing the
 local score onto them.
+
+The review date is independent of the application. Select the latest unambiguous company snapshot observed on or before that date. Report both dates. A claim ledger that does not cover the review date requires human review.

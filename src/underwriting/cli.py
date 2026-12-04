@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tomllib
+from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -49,7 +50,10 @@ class Options:
 
 
 def parse_options(
-    argv: list[str] | None = None, config_path: Path = ROOT / "config.toml"
+    argv: list[str] | None = None,
+    config_path: Path = ROOT / "config.toml",
+    *,
+    today: Callable[[], date] = date.today,
 ) -> Options:
     parser = argparse.ArgumentParser(prog="underwriting", description=__doc__)
     parser.add_argument("--pdf", metavar="FILE.pdf", help="PDF filename in data/pdf")
@@ -57,7 +61,7 @@ def parse_options(
         "--date",
         metavar="YYYY-MM-DD",
         type=date.fromisoformat,
-        help="Require an evidence snapshot and complete claims ledger for this exact date",
+        help="Underwriting review date (defaults to today unless configured)",
     )
     parser.add_argument(
         "--no-fallback",
@@ -74,7 +78,9 @@ def parse_options(
     try:
         defaults = tomllib.loads(config_path.read_text())
         filename = args.pdf if args.pdf is not None else defaults["pdf"]
-        cutoff = args.date or defaults["date"]
+        cutoff = args.date if args.date is not None else defaults.get("date")
+        if cutoff is None:
+            cutoff = today()
     except (OSError, KeyError, tomllib.TOMLDecodeError) as exc:
         parser.error(f"Invalid configuration in {config_path}: {exc}")
 
@@ -181,7 +187,8 @@ def _write_report(
         "case_id": case.case_id,
         "run_id": str(UUID(case.run_id)),
         "pdf": options.pdf,
-        "snapshot_date": options.date.isoformat(),
+        "review_date": options.date.isoformat(),
+        "snapshot_date": enrichment.risk_evidence.observed_on.isoformat() if enrichment else None,
         "fallback_enabled": options.fallback,
         "fallback_stages": list(switches),
         "fallback_model": fallback_model_name() if switches else None,
@@ -192,6 +199,10 @@ def _write_report(
         if enrichment and enrichment.inspection_review
         else None,
         "risk": risk.model_dump() if risk else None,
+        "operations_status": enrichment.operations_status if enrichment else "unverified",
+        "operations_agreement": enrichment.agreement.model_dump()
+        if enrichment and enrichment.agreement
+        else None,
         "discrepancies": [d.model_dump() for d in enrichment.discrepancies] if enrichment else [],
         "recommendation": result["recommendation_result"].model_dump(),
         "failure": result["failure"],

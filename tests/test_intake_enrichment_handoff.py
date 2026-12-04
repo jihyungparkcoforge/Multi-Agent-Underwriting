@@ -67,11 +67,22 @@ def workflow_inputs(intake):
     from datetime import date
 
     from underwriting.enrichment import SourceRecord
+    from underwriting.enrichment.discrepancy import OperationsAgreement
     from underwriting.risk_scoring import risk_scoring_agent
 
     # Replace registry HTTP and the model responses; evidence selection and scoring stay real.
     async def registry(applicant: BusinessIdentity) -> EnrichmentResult:
-        return EnrichmentResult((SourceRecord("registry-ny-example-office-services", applicant),))
+        citation = applicant.operations[0]
+        return EnrichmentResult(
+            (SourceRecord("registry-ny-example-office-services", applicant),),
+            agreement=OperationsAgreement(
+                document_id=citation.document_id,
+                page=citation.page,
+                application_quote=citation.quote,
+                website_id="office-services-website",
+                website_quote="We provide remote administrative services.",
+            ),
+        )
 
     model = FakeMessagesListChatModel(
         responses=[AIMessage(content='{"factor_codes":[],"reason":"No positive factors."}')]
@@ -105,7 +116,7 @@ async def test_scoring_receives_current_record_for_registered_company(scoring_ha
     ("change", "error"),
     [
         pytest.param({"history": None}, "history", id="missing-claim-ledger"),
-        pytest.param({"observed_on": "2025-12-01"}, "current record", id="stale-record"),
+        pytest.param({"observed_on": "2027-12-01"}, "record", id="future-record"),
         pytest.param(
             {"registry_source_id": "other-registry"}, "current record", id="other-business"
         ),
@@ -639,3 +650,204 @@ async def test_full_graph_reviews_matched_inspection_evidence_before_scoring(wor
     assert received == [
         {"status": "present", "citation": "commercial-gl-v1#inspections", "reason": "local-mock-A"}
     ]
+
+
+@pytest.mark.asyncio
+async def test_unidentified_row_does_not_block_verified_applicant(scoring_handoff, tmp_path):
+    rows = json.loads((ROOT / "data/enrichment.json").read_text())
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps([{}, *rows]))
+
+    result = await scoring_handoff(records_path=path)
+
+    assert result["risk_result"].source_id == "local-mock-A"
+
+
+@pytest.mark.asyncio
+async def test_matched_record_without_date_goes_to_review(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.recommendation import recommendation_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    rows = json.loads((ROOT / "data/enrichment.json").read_text())
+    del rows[0]["observed_on"]
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(rows))
+    case = CaseRun(path=tmp_path / "cases.sqlite3")
+
+    result = await run_recommendation_workflow(
+        **workflow_inputs,
+        records_path=path,
+        case_run=case,
+        recommendation=partial(recommendation_agent, case_run=case),
+    )
+
+    assert result["recommendation_result"].decision == "escalate"
+
+
+@pytest.mark.asyncio
+async def test_permitted_low_score_with_conflicting_operations_requires_review(workflow_inputs):
+    from dataclasses import replace
+
+    from underwriting.enrichment.discrepancy import OperationsDiscrepancy
+    from underwriting.recommendation import required_decision
+    from underwriting.recommendation.agent import Recommendation
+    from underwriting.workflow import run_recommendation_workflow
+
+    finding = OperationsDiscrepancy(
+        activity="manufacturing",
+        application_affirms=False,
+        document_id="application",
+        page=1,
+        application_quote="no manufacturing",
+        website_id="company-A",
+        website_quote="We manufacture parts.",
+    )
+    registry = workflow_inputs["enrichment"]
+
+    async def research(applicant):
+        return replace(await registry(applicant), discrepancies=(finding,))
+
+    async def decide(facts):
+        return Recommendation(
+            decision=required_decision(facts), reason="Reviewed case facts.", ticket_id=None
+        )
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "enrichment": research},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=decide,
+    )
+
+    assert result["recommendation_result"].decision == "escalate"
+
+
+@pytest.mark.asyncio
+async def test_scoring_uses_latest_available_snapshot_with_complete_claims(
+    scoring_handoff, tmp_path
+):
+    row = json.loads((ROOT / "data/enrichment.json").read_text())[0]
+    rows = [
+        {**row, "source_id": "november", "observed_on": "2026-11-30"},
+        {**row, "source_id": "october", "observed_on": "2026-10-31"},
+        {**row, "source_id": "future", "observed_on": "2026-12-02"},
+    ]
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(rows))
+
+    result = await scoring_handoff(records_path=path)
+
+    assert result["risk_result"].source_id == "november"
+
+
+@pytest.mark.asyncio
+async def test_scoring_rejects_ambiguous_latest_snapshot(scoring_handoff, tmp_path):
+    row = json.loads((ROOT / "data/enrichment.json").read_text())[0]
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps([row, {**row, "source_id": "second-source"}]))
+
+    with pytest.raises(ValueError, match="one current record"):
+        await scoring_handoff(records_path=path)
+
+
+@pytest.mark.asyncio
+async def test_report_distinguishes_review_date_from_stale_snapshot(workflow_inputs, tmp_path):
+    from datetime import date
+
+    from underwriting.case_memory import CaseRun
+    from underwriting.cli import Options, _write_report
+    from underwriting.recommendation import recommendation_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    review_day = date(2026, 12, 4)
+    case = CaseRun(path=tmp_path / "cases.sqlite3")
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "as_of": review_day},
+        records_path=ROOT / "data/enrichment.json",
+        case_run=case,
+        recommendation=partial(recommendation_agent, case_run=case),
+    )
+
+    _write_report(case, Options("office-services.pdf", review_day, False), result)
+    report = json.loads((tmp_path / "recommendation-handoff" / f"{case.run_id}.json").read_text())
+
+    assert (report["review_date"], report["snapshot_date"]) == ("2026-12-04", "2026-12-01")
+
+
+@pytest.mark.asyncio
+async def test_registry_only_research_refers_otherwise_eligible_application(
+    workflow_inputs, tmp_path
+):
+    from dataclasses import replace
+
+    from underwriting.case_memory import CaseRun
+    from underwriting.recommendation import recommendation_agent
+    from underwriting.workflow import run_recommendation_workflow
+
+    async def registry_only(applicant):
+        research = await workflow_inputs["enrichment"](applicant)
+        return replace(research, agreement=None)
+
+    model = FakeMessagesListChatModel(
+        responses=[
+            AIMessage(content='{"decision":"escalate","reason":"Website comparison unverified."}')
+        ]
+    )
+    run = CaseRun(path=tmp_path / "case.sqlite")
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "enrichment": registry_only},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=partial(recommendation_agent, model=model, case_run=run),
+        case_run=run,
+    )
+
+    assert (result["failure"], result["recommendation_result"].decision) == (None, "escalate")
+
+
+@pytest.mark.asyncio
+async def test_expired_case_deadline_routes_to_human_review(workflow_inputs, tmp_path):
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    async def unexpected(*args):
+        raise AssertionError("An expired case must not reach a provider")
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "intake": unexpected},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=unexpected,
+        case_run=CaseRun(path=tmp_path / "case.sqlite"),
+        deadline_seconds=0,
+    )
+
+    assert (result["failure"] or {}).get("stage") == "deadline"
+
+
+@pytest.mark.asyncio
+async def test_case_deadline_cancels_an_inflight_stage(workflow_inputs, tmp_path):
+    import asyncio
+
+    from underwriting.case_memory import CaseRun
+    from underwriting.workflow import run_recommendation_workflow
+
+    cancelled = asyncio.Event()
+
+    # Hold intake open until the real graph deadline cancels it.
+    async def blocked(documents):
+        try:
+            await asyncio.Future()
+        finally:
+            cancelled.set()
+
+    async def unexpected(facts):
+        raise AssertionError("An expired case must not reach recommendation")
+
+    result = await run_recommendation_workflow(
+        **{**workflow_inputs, "intake": blocked},
+        records_path=ROOT / "data/enrichment.json",
+        recommendation=unexpected,
+        case_run=CaseRun(path=tmp_path / "case.sqlite"),
+        deadline_seconds=1,
+    )
+
+    assert ((result["failure"] or {}).get("stage"), cancelled.is_set()) == ("deadline", True)
